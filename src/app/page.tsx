@@ -1,7 +1,7 @@
-import {Button} from "@/components/ui/button";
+import Link from "next/link"
 
 export default function Home() {
   return (
-    <Button>누르세용</Button>
-  );
+    <Link href="/login">로그인하러 가기</Link>
+  )
 }

@@ -1,5 +1,19 @@
 import type {Metadata} from "next";
+import localFont from "next/font/local";
 import "./globals.css";
+
+/**
+ * Pretendard Variable Font
+ * - 2025년 가장 많이 사용되는 한글 웹폰트
+ * - Variable Font로 다양한 굵기 지원 (weight: 45~920)
+ * - OFL 라이선스로 상업적 사용 가능
+ */
+const pretendard = localFont({
+  src: "./fonts/PretendardVariable.woff2",
+  display: "swap",
+  weight: "45 920",
+  variable: "--font-pretendard",
+});
 
 export const metadata: Metadata = {
   title: "launch-kit",
@@ -12,7 +26,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="ko" className={pretendard.variable}>
       <body>
         {children}
       </body>
