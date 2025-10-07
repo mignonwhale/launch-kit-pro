@@ -22,7 +22,7 @@ export default function ResetPasswordPage() {
   // 비밀번호 변경 폼
   const [updateState, updateFormAction] = useActionState(updatePasswordAction, initialUpdateState)
 
-  // 세션 확인 (비밀번호 재설정 링크로 돌아온 경우 세션이 있음)
+  // 세션 확인 (비밀번호 변경 링크로 돌아온 경우 세션이 있음)
   useEffect(() => {
     const checkSession = async () => {
       const supabase = createClient()
@@ -108,7 +108,7 @@ export default function ResetPasswordPage() {
 
           <p className="text-center text-sm text-muted-foreground">
             <Link href="/login" className="font-medium text-foreground hover:underline">
-              로그인
+              로그인하기
             </Link>
           </p>
         </div>
@@ -122,7 +122,7 @@ export default function ResetPasswordPage() {
       <div className="w-full max-w-md space-y-8">
         <div className="text-center">
           <h1 className="text-2xl font-semibold tracking-tight">
-            비밀번호 재설정
+            비밀번호 변경
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
             가입하신 이메일 주소를 입력해주세요.
@@ -132,9 +132,9 @@ export default function ResetPasswordPage() {
         <div className="rounded-lg border bg-card p-8 shadow-sm">
           {/* 안내 메시지 */}
           <div className="mb-4 rounded-md bg-blue-50 dark:bg-blue-950 p-3 text-sm text-blue-800 dark:text-blue-200">
-            <p className="font-medium mb-1">비밀번호 재설정 안내</p>
+            <p className="font-medium mb-1">비밀번호 변경 안내</p>
             <ul className="list-disc list-inside space-y-1 text-xs">
-              <li>입력하신 이메일로 비밀번호 재설정 링크가 전송됩니다.</li>
+              <li>입력하신 이메일로 비밀번호 변경 링크가 전송됩니다.</li>
               <li>소셜 로그인 계정도 비밀번호를 추가할 수 있습니다.</li>
               <li>링크는 24시간 동안 유효합니다.</li>
             </ul>
@@ -161,11 +161,11 @@ export default function ResetPasswordPage() {
             )}
 
             {requestState?.success && (
-              <p className="text-sm text-green-600">이메일로 재설정 링크가 전송되었습니다. 메일함을 확인해주세요.</p>
+              <p className="text-sm text-green-600">이메일로 변경 링크가 전송되었습니다. 메일함을 확인해주세요.</p>
             )}
 
             <SubmitButton className="w-full h-12">
-              비밀번호 재설정 링크 전송
+              비밀번호 변경 링크 전송
             </SubmitButton>
           </form>
         </div>

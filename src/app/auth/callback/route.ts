@@ -5,7 +5,7 @@ import type { NextRequest } from 'next/server'
 /**
  * OAuth 및 이메일 인증 콜백 라우트
  * - Google 소셜 로그인 후 리디렉션되는 엔드포인트
- * - 비밀번호 재설정 이메일 링크 처리
+ * - 비밀번호 변경 이메일 링크 처리
  * - Authorization code를 세션으로 교환
  * - 성공 시 next 파라미터 또는 /dashboard로 이동
  */
@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
   }
 
   // 성공 시 next 파라미터로 지정된 경로 또는 대시보드로 리디렉션
-  // 비밀번호 재설정: next=/reset-password
+  // 비밀번호 변경: next=/reset-password
   // 소셜 로그인: next 없음 → /dashboard
   return NextResponse.redirect(`${origin}${next}`)
 }

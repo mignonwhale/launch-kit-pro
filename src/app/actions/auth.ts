@@ -166,13 +166,13 @@ export async function loginForSocialAction(provider: 'google') {
 
 
 /**
- * 비밀번호 재설정 요청 폼 검증 스키마
+ * 비밀번호 변경 요청 폼 검증 스키마
  */
 const requestPasswordSchema = z.object({email: z.email('유효한 이메일을 입력하세요.')})
 
 /**
- * 비밀번호 재설정 이메일 전송 Server Action
- * - 이메일로 비밀번호 재설정 링크 전송
+ * 비밀번호 변경 이메일 전송 Server Action
+ * - 이메일로 비밀번호 변경 링크 전송
  * - 사용자는 이메일 링크 클릭 후 비밀번호 변경 페이지로 이동
  *
  * @param prevState - useActionState의 이전 상태
@@ -201,7 +201,7 @@ export async function requestPasswordResetAction(prevState: {
     }
   }
 
-  // Supabase 비밀번호 재설정 이메일 전송
+  // Supabase 비밀번호 변경 이메일 전송
   const {error} = await supabase.auth.resetPasswordForEmail(validated.data.email, {
     redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=/reset-password`,
   })

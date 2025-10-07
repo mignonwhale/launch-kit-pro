@@ -57,7 +57,7 @@ export default function LoginPage() {
                   href="/reset-password"
                   className="text-xs text-muted-foreground hover:underline"
                 >
-                  비밀번호 찾기
+                  비밀번호 변경
                 </Link>
               </div>
               <Input
