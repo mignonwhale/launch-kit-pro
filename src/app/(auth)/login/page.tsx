@@ -3,8 +3,8 @@
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
-import { loginAction, socialLoginAction } from "@/app/actions/auth"
-import { useActionState } from "react"
+import { loginAction, loginForSocialAction } from "@/app/actions/auth"
+import { useActionState, useTransition } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
@@ -23,7 +23,7 @@ const initialState = { error: '' }
  * - 서버(auth.ts)에도 동일한 스키마 존재 (이중 검증)
  */
 const loginSchema = z.object({
-  email: z.string().email('유효한 이메일을 입력하세요.'),
+  email: z.email('유효한 이메일을 입력하세요.'),
   password: z.string().min(6, '비밀번호는 최소 6자 이상이어야 합니다.'),
 })
 
@@ -40,6 +40,13 @@ export default function LoginPage() {
    * - formAction: Server Action을 호출하는 함수
    */
   const [state, formAction] = useActionState(loginAction, initialState)
+
+  /**
+   * useTransition: 비동기 상태 전환 관리
+   * - startTransition으로 formAction 호출 시 경고 방지
+   * - isPending으로 로딩 상태 추적
+   */
+  const [isPending, startTransition] = useTransition()
 
   /**
    * react-hook-form: 폼 상태 관리 및 검증
@@ -75,6 +82,7 @@ export default function LoginPage() {
    * 폼 제출 핸들러
    * - 클라이언트 검증 통과 시에만 실행됨
    * - FormData 생성 후 Server Action 호출
+   * - startTransition으로 감싸서 React의 transition 내부에서 실행
    */
   const onSubmit = (data: LoginForm) => {
     // 검증된 데이터를 FormData로 변환
@@ -82,8 +90,10 @@ export default function LoginPage() {
     formData.append('email', data.email)
     formData.append('password', data.password)
 
-    // Server Action 호출 (auth.ts의 loginAction)
-    formAction(formData)
+    // Server Action 호출 (transition 내부에서 실행)
+    startTransition(() => {
+      formAction(formData)
+    })
   }
 
   return (
@@ -167,7 +177,7 @@ export default function LoginPage() {
                 variant="outline"
                 className="w-full h-12"
                 onClick={async () => {
-                  await socialLoginAction('google')
+                  await loginForSocialAction('google')
                 }}
               >
                 <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
@@ -189,23 +199,6 @@ export default function LoginPage() {
                   />
                 </svg>
                 구글로 계속하기
-              </Button>
-
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full h-12"
-                onClick={async () => {
-                  await socialLoginAction('kakao')
-                }}
-              >
-                <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
-                  <path
-                    fill="currentColor"
-                    d="M12 3c5.799 0 10.5 3.664 10.5 8.185 0 4.52-4.701 8.184-10.5 8.184a13.5 13.5 0 0 1-1.727-.11l-4.408 2.883c-.501.265-.678.236-.472-.413l.892-3.678c-2.88-1.46-4.785-3.99-4.785-6.866C1.5 6.665 6.201 3 12 3z"
-                  />
-                </svg>
-                카카오로 계속하기
               </Button>
             </div>
           </form>

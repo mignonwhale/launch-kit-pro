@@ -9,7 +9,7 @@ import "./globals.css";
  * - OFL 라이선스로 상업적 사용 가능
  */
 const pretendard = localFont({
-  src: "./fonts/PretendardVariable.woff2",
+  src: "../../public/fonts/PretendardVariable.woff2",
   display: "swap",
   weight: "45 920",
   variable: "--font-pretendard",
