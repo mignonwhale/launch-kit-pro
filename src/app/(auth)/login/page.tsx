@@ -4,97 +4,23 @@ import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { loginAction, loginForSocialAction } from "@/app/actions/auth"
-import { useActionState, useTransition } from "react"
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
-import { useEffect } from "react"
+import { useActionState } from "react"
 import Link from "next/link"
+import { SubmitButton } from "@/components/auth/submit-button"
 
 /**
  * 서버 액션 초기 상태
- * - error: 서버에서 반환된 에러 메시지
  */
 const initialState = { error: '' }
 
 /**
- * 로그인 폼 검증 스키마 (Zod)
- * - 클라이언트에서 실시간 검증에 사용
- * - 서버(auth.ts)에도 동일한 스키마 존재 (이중 검증)
+ * 로그인 페이지
+ * - 순수 Server Actions 패턴
+ * - HTML5 기본 검증 + 서버 Zod 검증
+ * - useFormStatus로 로딩 상태 자동 관리
  */
-const loginSchema = z.object({
-  email: z.email('유효한 이메일을 입력하세요.'),
-  password: z.string().min(6, '비밀번호는 최소 6자 이상이어야 합니다.'),
-})
-
-/**
- * Zod 스키마에서 TypeScript 타입 자동 추론
- * type LoginForm = { email: string; password: string }
- */
-type LoginForm = z.infer<typeof loginSchema>
-
 export default function LoginPage() {
-  /**
-   * useActionState: Server Action과 상태 관리
-   * - state: 서버에서 반환된 상태 (error 메시지 등)
-   * - formAction: Server Action을 호출하는 함수
-   */
   const [state, formAction] = useActionState(loginAction, initialState)
-
-  /**
-   * useTransition: 비동기 상태 전환 관리
-   * - startTransition으로 formAction 호출 시 경고 방지
-   * - isPending으로 로딩 상태 추적
-   */
-  const [isPending, startTransition] = useTransition()
-
-  /**
-   * react-hook-form: 폼 상태 관리 및 검증
-   * - register: Input 필드를 폼에 연결
-   * - handleSubmit: 폼 제출 시 검증 후 콜백 실행
-   * - errors: 각 필드별 검증 에러
-   * - setError: 수동으로 에러 설정 (서버 에러용)
-   * - resolver: Zod 스키마로 검증
-   * - mode: 'onChange' - 입력할 때마다 실시간 검증
-   */
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-    setError,
-  } = useForm<LoginForm>({
-    resolver: zodResolver(loginSchema),
-    mode: 'onChange',
-  })
-
-  /**
-   * 서버 에러를 클라이언트 폼 에러로 동기화
-   * - 서버에서 반환된 에러(state.error)를 폼의 root 에러로 설정
-   * - 예: "Invalid login credentials" 같은 Supabase 에러
-   */
-  useEffect(() => {
-    if (state?.error) {
-      setError('root', { message: state.error })
-    }
-  }, [state?.error, setError])
-
-  /**
-   * 폼 제출 핸들러
-   * - 클라이언트 검증 통과 시에만 실행됨
-   * - FormData 생성 후 Server Action 호출
-   * - startTransition으로 감싸서 React의 transition 내부에서 실행
-   */
-  const onSubmit = (data: LoginForm) => {
-    // 검증된 데이터를 FormData로 변환
-    const formData = new FormData()
-    formData.append('email', data.email)
-    formData.append('password', data.password)
-
-    // Server Action 호출 (transition 내부에서 실행)
-    startTransition(() => {
-      formAction(formData)
-    })
-  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
@@ -108,26 +34,19 @@ export default function LoginPage() {
 
         {/* 로그인 폼 */}
         <div className="rounded-lg border bg-card p-8 shadow-sm">
-          <form
-            onSubmit={handleSubmit(onSubmit)}
-            noValidate // 브라우저 기본 검증 비활성화 (Zod로 검증)
-            className="space-y-4"
-          >
+          <form action={formAction} className="space-y-4">
             {/* 이메일 입력 필드 */}
             <div className="space-y-2">
               <Label htmlFor="email">이메일</Label>
               <Input
                 id="email"
-                type="text"
+                name="email"
+                type="email"
                 placeholder="example@mail.com"
-                inputMode="email" // 모바일에서 이메일 키보드 표시
+                inputMode="email"
                 className="h-12"
-                {...register('email')} // react-hook-form 연결
+                required
               />
-              {/* 클라이언트 검증 에러 표시 */}
-              {errors.email && (
-                <p className="text-sm text-destructive">{errors.email.message}</p>
-              )}
             </div>
 
             {/* 비밀번호 입력 필드 */}
@@ -136,32 +55,31 @@ export default function LoginPage() {
                 <Label htmlFor="password">비밀번호</Label>
                 <Link
                   href="/reset-password"
-                  className="text-xs text-muted-foreground hover:text-foreground"
+                  className="text-xs text-muted-foreground hover:underline"
                 >
                   비밀번호 찾기
                 </Link>
               </div>
               <Input
                 id="password"
+                name="password"
                 type="password"
-                placeholder="Enter your password"
+                placeholder="비밀번호 입력"
                 className="h-12"
-                {...register('password')} // react-hook-form 연결
+                required
+                minLength={6}
               />
-              {/* 클라이언트 검증 에러 표시 */}
-              {errors.password && (
-                <p className="text-sm text-destructive">{errors.password.message}</p>
-              )}
             </div>
-            {/* 로그인 버튼 */}
-            <Button type="submit" className="w-full h-12">
-              로그인
-            </Button>
 
-            {/* 서버 에러 표시 (Supabase 로그인 실패 등) */}
-            {errors.root && (
-              <p className="text-sm text-destructive">{errors.root.message}</p>
+            {/* 서버 에러 표시 */}
+            {state?.error && (
+              <p className="text-sm text-destructive">{state.error}</p>
             )}
+
+            {/* 로그인 버튼 */}
+            <SubmitButton className="w-full h-12">
+              로그인
+            </SubmitButton>
 
             {/* 구분선 */}
             <div className="relative">
@@ -170,7 +88,7 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {/* 소셜 로그인 버튼들 */}
+            {/* 소셜 로그인 버튼 */}
             <div className="space-y-2">
               <Button
                 type="button"
@@ -206,6 +124,7 @@ export default function LoginPage() {
 
         {/* 회원가입 링크 */}
         <p className="text-center text-sm text-muted-foreground">
+          계정이 없다면? {' '}
           <Link href="/signup" className="font-medium text-foreground hover:underline">
             회원가입하기
           </Link>

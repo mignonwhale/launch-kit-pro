@@ -7,9 +7,10 @@ import {useActionState, useEffect, useState} from "react";
 import {requestPasswordResetAction, updatePasswordAction} from "@/app/actions/auth";
 import Link from "next/link";
 import {createClient} from "@/lib/supabase/client";
+import {SubmitButton} from "@/components/auth/submit-button";
 
-const initialRequestState = { error: null, success: false }
-const initialUpdateState = { error: null, success: false }
+const initialRequestState = { error: '', success: false }
+const initialUpdateState = { error: '' }
 
 export default function ResetPasswordPage() {
   const [session, setSession] = useState<any>(null)
@@ -29,7 +30,7 @@ export default function ResetPasswordPage() {
       setSession(session)
       setLoading(false)
     }
-    checkSession()
+    checkSession().then()
   }, [])
 
   // 로딩 중
@@ -163,13 +164,14 @@ export default function ResetPasswordPage() {
               <p className="text-sm text-green-600">이메일로 재설정 링크가 전송되었습니다. 메일함을 확인해주세요.</p>
             )}
 
-            <Button type="submit" className="w-full h-12">
+            <SubmitButton className="w-full h-12">
               비밀번호 재설정 링크 전송
-            </Button>
+            </SubmitButton>
           </form>
         </div>
 
         <p className="text-center text-sm text-muted-foreground">
+          계정이 있다면?{' '}
           <Link href="/login" className="font-medium text-foreground hover:underline">
             로그인
           </Link>
