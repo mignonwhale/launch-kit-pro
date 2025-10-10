@@ -57,7 +57,7 @@ export async function signupAction(prevState: { error: string | null, success: b
     password: validated.data.password,
     options: {
       data: {
-        name: validated.data.name, // user_metadata에 저장
+        full_name: validated.data.name, // user_metadata에 저장 (트리거에서 profiles.full_name으로 복사)
       },
       emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=/dashboard`
     },
