@@ -1,31 +1,149 @@
-'use client'
+'use client';
 
-import {useActionState, useState} from 'react'
-import {ArrowLeft, Save} from 'lucide-react'
-import Link from 'next/link'
-import {SimpleEditor} from '@/components/tiptap-templates/simple/simple-editor'
-import {Button} from '@/components/ui/button'
-import {Input} from '@/components/ui/input'
-import {Label} from '@/components/ui/label'
-import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from '@/components/ui/select'
-import {createPostAction} from "@/app/actions/post";
+import {useActionState, useState, useEffect} from 'react';
+import {ArrowLeft, Save} from 'lucide-react';
+import Link from 'next/link';
+import {SimpleEditor} from '@/components/tiptap-templates/simple/simple-editor';
+import {Button} from '@/components/ui/button';
+import {Input} from '@/components/ui/input';
+import {Label} from '@/components/ui/label';
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from '@/components/ui/select';
+import {createPostAction, deletePostImages} from "@/app/actions/post";
 import {SubmitButton} from "@/components/auth/submit-button";
+import {extractTextFromHtml} from "@/lib/post-utils";
+import {Toast} from "@/components/ui/toast";
+import {useToast} from "@/hooks/use-toast";
+import {useRouter} from "next/navigation";
+import {Checkbox} from "@/components/ui/checkbox";
 
 
 export default function NewPostPage() {
-  const [title, setTitle] = useState('')
-  const [content, setContent] = useState('')
-  const [status, setStatus] = useState<'draft' | 'published' | 'archived'>('draft')
-  const [state, formAction] = useActionState(createPostAction, { error: '' })
+  // 페이지 로드 시 postId 미리 생성
+  const [postId] = useState(() => crypto.randomUUID());
+  const [title, setTitle] = useState('');
+  const [content, setContent] = useState('');
+  const [isPinned, setIsPinned] = useState(false);  // Checkbox 상태
+  const [status, setStatus] = useState<'draft' | 'published' | 'archived'>('draft');
+  const [state, formAction] = useActionState(createPostAction, {error: ''});
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const router = useRouter();
+
+  // Toast hook
+  const {toasts, showToast, removeToast} = useToast();
+
+  /**
+   * 제목 검증
+   */
+  const validateTitle = (value: string): string => {
+    const trimmed = value.trim();
+    if (!trimmed) {
+      return '제목을 입력해주세요.';
+    }
+    if (trimmed.length > 200) {
+      return '제목은 200자 이하로 입력해주세요.';
+    }
+    return '';
+  };
+
+  /**
+   * 콘텐츠 검증 (HTML → 순수 텍스트)
+   */
+  const validateContent = (html: string): string => {
+    const textOnly = extractTextFromHtml(html);
+    if (textOnly.length < 10) {
+      return '내용은 최소 10자 이상이어야 합니다.';
+    }
+    return '';
+  };
+
+  /**
+   * 폼 제출 전 최종 검증
+   */
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    const titleError = validateTitle(title);
+    const contentError = validateContent(content);
+
+    // 검증 실패 시 제출 차단 + Toast 표시
+    if (titleError || contentError) {
+      e.preventDefault();
+      const errorMessage = titleError || contentError;
+      showToast(errorMessage, 'error');
+      return;
+    }
+  };
+
+  /**
+   * 서버 에러 감지 시 Toast 표시
+   */
+  useEffect(() => {
+    if (state?.error) {
+      showToast(state.error, 'error');
+    }
+  }, [state?.error, showToast]);
+
+  /**
+   * 변경사항 추적
+   */
+  useEffect(() => {
+    if (title || content) {
+      setHasUnsavedChanges(true);
+    }
+  }, [title, content]);
+
+  /**
+   * 페이지 이탈 시 확인 (브라우저 뒤로가기, 새로고침 등)
+   */
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (hasUnsavedChanges) {
+        e.preventDefault();
+        e.returnValue = ''; // Chrome에서 필요
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [hasUnsavedChanges]);
+
+  /**
+   * 취소 버튼 클릭 핸들러
+   */
+  const handleCancel = async (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (hasUnsavedChanges) {
+      e.preventDefault();
+      const confirmed = window.confirm(
+        '작성 중인 내용이 저장되지 않습니다. 정말로 나가시겠습니까?\n(업로드한 이미지도 삭제됩니다)'
+      );
+
+      if (confirmed) {
+        // 이미지 삭제
+        await deletePostImages(postId);
+        router.push('/dashboard/posts');
+      }
+    }
+  };
 
   return (
     <div className="space-y-6">
+      {/* Toast Container */}
+      {toasts.map((toast) => (
+        <Toast
+          key={toast.id}
+          message={toast.message}
+          type={toast.type}
+          duration={toast.duration}
+          onClose={() => removeToast(toast.id)}
+        />
+      ))}
+
       {/* 헤더 */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Link href="/dashboard/posts">
             <Button variant="ghost" size="icon">
-              <ArrowLeft className="h-5 w-5" />
+              <ArrowLeft className="h-5 w-5"/>
             </Button>
           </Link>
           <div>
@@ -35,7 +153,7 @@ export default function NewPostPage() {
         </div>
       </div>
 
-      <form action={formAction} className="space-y-6">
+      <form action={formAction} onSubmit={handleSubmit} noValidate className="space-y-6">
         {/* 제목 및 상태 */}
         <div className="bg-white rounded-lg border border-gray-200 p-6 space-y-4">
           <div className="space-y-2">
@@ -55,7 +173,7 @@ export default function NewPostPage() {
             <Label htmlFor="status">상태</Label>
             <Select value={status} name="status" onValueChange={(value: any) => setStatus(value)}>
               <SelectTrigger id="status" className="w-[200px]">
-                <SelectValue placeholder="상태 선택" />
+                <SelectValue placeholder="상태 선택"/>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="draft">임시저장</SelectItem>
@@ -69,36 +187,41 @@ export default function NewPostPage() {
               {status === 'archived' && '보관된 게시물입니다'}
             </p>
           </div>
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="isPinned"
+              checked={isPinned}
+              onCheckedChange={(checked) => setIsPinned(checked === true)}
+            />
+            <Label htmlFor="isPinned">목록 상단 고정</Label>
+          </div>
         </div>
 
         {/* 에디터 */}
-        <input type="hidden" name="content" value={content} />
+        <input type="hidden" name="content" value={content}/>
+        <input type="hidden" name="postId" value={postId}/>
+        <input type="hidden" name="isPinned" value={isPinned ? 'true' : 'false'}/>
         <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
           <div className="border-b border-gray-200 px-6 py-3 bg-gray-50">
             <Label>본문</Label>
           </div>
           <div className="p-6">
-            <SimpleEditor initialContent={content} onChange={setContent} />
+            <SimpleEditor initialContent={content} onChange={setContent} postId={postId}/>
           </div>
         </div>
 
-         {/*하단 액션*/}
+        {/*하단 액션*/}
         <div className="flex items-center justify-between">
-          <Link href="/dashboard/posts">
+          <Link href="/dashboard/posts" onClick={handleCancel}>
             <Button type="button" variant="outline">
               취소
             </Button>
           </Link>
           <SubmitButton>
-            <Save className="h-4 w-4" />저장
+            <Save className="h-4 w-4"/>저장
           </SubmitButton>
         </div>
-
-        {/* 서버 에러 표시 */}
-        {state?.error && (
-          <p className="text-sm text-destructive">{state.error}</p>
-        )}
       </form>
     </div>
-  )
+  );
 }

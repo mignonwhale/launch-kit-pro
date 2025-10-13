@@ -282,12 +282,14 @@ export function isNodeTypeSelected(
 /**
  * Handles image upload with progress tracking and abort capability
  * @param file The file to upload
+ * @param postId The post ID for organizing uploaded images
  * @param onProgress Optional callback for tracking upload progress
  * @param abortSignal Optional AbortSignal for cancelling the upload
  * @returns Promise resolving to the URL of the uploaded image
  */
 export const handleImageUpload = async (
   file: File,
+  postId: string,
   onProgress?: (event: { progress: number }) => void,
   abortSignal?: AbortSignal
 ): Promise<string> => {
@@ -296,23 +298,42 @@ export const handleImageUpload = async (
     throw new Error("No file provided")
   }
 
+  if (!postId) {
+    throw new Error("No postId provided")
+  }
+
   if (file.size > MAX_FILE_SIZE) {
     throw new Error(
       `File size exceeds maximum allowed (${MAX_FILE_SIZE / (1024 * 1024)}MB)`
     )
   }
 
-  // For demo/testing: Simulate upload progress. In production, replace the following code
-  // with your own upload implementation.
-  for (let progress = 0; progress <= 100; progress += 10) {
-    if (abortSignal?.aborted) {
-      throw new Error("Upload cancelled")
-    }
-    await new Promise((resolve) => setTimeout(resolve, 500))
-    onProgress?.({ progress })
-  }
+  try {
+    // Create FormData
+    const formData = new FormData()
+    formData.append('file', file)
+    formData.append('postId', postId)
 
-  return "/images/tiptap-ui-placeholder-image.jpg"
+    // Call Server Action
+    const { uploadImage } = await import('@/app/actions/post')
+    const result = await uploadImage(formData)
+
+    if (result.error) {
+      throw new Error(result.error)
+    }
+
+    if (!result.url) {
+      throw new Error('URL이 반환되지 않았습니다')
+    }
+
+    // Report completion
+    onProgress?.({ progress: 100 })
+
+    return result.url
+  } catch (error) {
+    console.error('Image upload failed:', error)
+    throw error
+  }
 }
 
 type ProtocolOptions = {

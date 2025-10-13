@@ -1,7 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  experimental: {
+    serverActions: {
+      bodySizeLimit: '6mb', // 이미지 업로드를 위해 6MB로 설정 (5MB 파일 + 여유분)
+    },
+  },
 };
 
 export default nextConfig;

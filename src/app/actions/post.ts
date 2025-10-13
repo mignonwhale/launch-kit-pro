@@ -1,11 +1,13 @@
-'use server'
+'use server';
 
-import {createClient} from '@/lib/supabase/server'
-import {revalidatePath} from 'next/cache'
-import {redirect} from 'next/navigation'
-import {z} from 'zod'
-import type {Database} from '@/lib/database.types'
-import {generateExcerpt, generateSlug, sanitizeContent} from '@/lib/post-utils'
+import {createClient} from '@/lib/supabase/server';
+import {revalidatePath} from 'next/cache';
+import {redirect} from 'next/navigation';
+import {z} from 'zod';
+import type {Database} from '@/lib/database.types';
+import {extractTextFromHtml, generateExcerpt, sanitizeContent} from '@/lib/post-utils';
+import {generateSlug} from '@/lib/post-server-utils';
+import {MAX_FILE_SIZE} from "@/lib/tiptap-utils";
 
 type Post = Database['public']['Tables']['posts']['Row']
 type PostInsert = Database['public']['Tables']['posts']['Insert']
@@ -80,11 +82,11 @@ export async function getPostsStats() {
 const createPostSchema = z.object({
   title: z.string().min(1, '제목을 입력해주세요.').max(200, '제목은 200자 이하로 입력해주세요.'),
   content: z.string()
-    .transform((val) => sanitizeContent(val)) // HTML 정화
-    .refine((val) => val.length >= 10, {
+    .refine((val) => extractTextFromHtml(val).length >= 10, {
       message: '내용은 최소 10자 이상이어야 합니다.',
     }),
   status: z.enum(['draft', 'published', 'archived']).default('draft'),
+  is_pinned: z.enum(['true', 'false']).default('false'),
 })
 
 /**
@@ -94,7 +96,6 @@ const createPostSchema = z.object({
  * - 성공 시 게시물 목록으로 리다이렉트
  */
 export async function createPostAction(prevState: { error: string | null}, formData: FormData) {
-  console.log("### formData: ", formData); // XXX test code
   const supabase = await createClient()
 
   // 현재 로그인 사용자 확인
@@ -111,7 +112,11 @@ export async function createPostAction(prevState: { error: string | null}, formD
     title: formData.get('title')?.toString() ?? '',
     content: formData.get('content')?.toString() ?? '',
     status: formData.get('status')?.toString() ?? 'draft',
+    is_pinned: formData.get('isPinned')?.toString() ?? 'false',
   }
+
+  // postId 추출 (미리 생성된 UUID)
+  const postId = formData.get('postId')?.toString()
 
   // Zod 검증
   const validated = createPostSchema.safeParse(rawData)
@@ -127,10 +132,12 @@ export async function createPostAction(prevState: { error: string | null}, formD
   }
 
   // 검증된 데이터
-  const {title, content, status} = validated.data
+  const {title, content, status, is_pinned} = validated.data
 
+  // html 정화(XSS 방지)
+  const cleanContent = sanitizeContent(content)
   // 컨텐츠 기반 excerpt 자동 생성
-  const excerpt = generateExcerpt(content)
+  const excerpt = generateExcerpt(cleanContent)
   // 제목 기반 slug 자동 생성
   const slug = generateSlug(title)
 
@@ -138,15 +145,14 @@ export async function createPostAction(prevState: { error: string | null}, formD
   const insertData: PostInsert = {
     author_id: user.id,
     title,
-    content,
-    slug,
+    content: cleanContent,
     status,
+    is_pinned: is_pinned === 'true',
+    slug,
     excerpt: excerpt || null,
     published_at: status === 'published' ? new Date().toISOString() : null,
+    ...(postId && { id: postId }), // postId가 있으면 명시적으로 지정
   }
-
-  // todo storage 이미지 생성?
-  // /{post_id}/{uuid}.png/
 
   const { error } = await supabase.from('posts').insert(insertData)
 
@@ -166,8 +172,7 @@ const updatePostSchema = z.object({
   id: z.uuid({ message: '유효하지 않은 게시물 ID입니다.' }),
   title: z.string().min(1, '제목을 입력해주세요.').max(200, '제목은 200자 이하로 입력해주세요.'),
   content: z.string()
-    .transform((val) => sanitizeContent(val)) // HTML 정화
-    .refine((val) => val.length >= 10, {
+    .refine((val) => extractTextFromHtml(val).length >= 10, {
       message: '내용은 최소 10자 이상이어야 합니다.',
     }),
   status: z.enum(['draft', 'published', 'archived']),
@@ -235,8 +240,11 @@ export async function updatePost(postId: string, formData: FormData) {
   // 검증된 데이터
   const {title, content, status} = validated.data
 
-  // zod 검증 전 정화한 컨텐츠 기반 excerpt 자동 생성
-  const excerpt = generateExcerpt(content)
+  // html 정화(XSS 방지)
+  const cleanContent = sanitizeContent(content)
+
+  // excerpt 자동 생성
+  const excerpt = generateExcerpt(cleanContent)
 
   // published_at 처리: draft → published 전환 시에만 설정
   let publishedAt = existingPost.published_at
@@ -248,7 +256,7 @@ export async function updatePost(postId: string, formData: FormData) {
 
   const updateData: PostUpdate = {
     title,
-    content,
+    content: cleanContent,
     status,
     excerpt: excerpt || null,
     published_at: publishedAt,
@@ -327,27 +335,125 @@ export async function deletePost(postId: string) {
 }
 
 /**
- * 이미지 업로드
+ * 이미지 업로드 Server Action
+ * - Supabase Storage에 업로드
+ * - Public URL 반환
+ * - 경로: /{user_id}/{post_id}/{uuid}.{ext}
  */
-export async function uploadImage(file: File) {
-  // todo
-  // 이미지 업로드 단계	역할	기술 요소
-  // 1. 이미지 선택	사용자 입력	TipTap + input[type=file]
-  // 2. 업로드 요청	파일 전송	fetch / supabase-js / server action (/{post_id}/{uuid}.png
-  // 3. 저장	파일 업로드	Supabase Storage
-  // 4. 반영	본문 삽입	TipTap setImage
-  // 5. 게시물 저장	HTML/JSON 저장	Supabase Table
+export async function uploadImage(formData: FormData): Promise<{ url?: string; error?: string }> {
+  const supabase = await createClient()
+
+  // 인증 체크
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    return { error: '로그인이 필요합니다.' }
+  }
+
+  // postId 추출 (필수)
+  const postId = formData.get('postId')?.toString()
+  if (!postId) {
+    return { error: 'postId가 필요합니다.' }
+  }
+
+  // 파일 추출
+  const file = formData.get('file') as File
+  if (!file) {
+    return { error: '파일이 없습니다.' }
+  }
+
+  // 파일 타입 검증
+  const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif']
+  if (!validTypes.includes(file.type)) {
+    return { error: '지원하지 않는 파일 형식입니다. (jpg, png, webp, gif만 가능)' }
+  }
+
+  // 파일 크기 검증 (5MB)
+  if (file.size > MAX_FILE_SIZE) {
+    return { error: '파일 크기는 5MB 이하여야 합니다.' }
+  }
+
+  try {
+    // 파일명 생성 (UUID + 원본 확장자)
+    const fileExt = file.name.split('.').pop()
+    const fileName = `${crypto.randomUUID()}.${fileExt}`
+    const filePath = `${user.id}/${postId}/${fileName}`
+
+    // Supabase Storage 업로드
+    const { data, error } = await supabase.storage
+      .from('post-images')
+      .upload(filePath, file, {
+        contentType: file.type,
+        upsert: false,
+      })
+
+    if (error) {
+      console.error('Upload error:', error)
+      return { error: '이미지 업로드에 실패했습니다.' }
+    }
+
+    // Public URL 생성
+    const {
+      data: { publicUrl },
+    } = supabase.storage.from('post-images').getPublicUrl(filePath)
+
+    return { url: publicUrl }
+  } catch (error) {
+    console.error('Upload error:', error)
+    return { error: '이미지 업로드 중 오류가 발생했습니다.' }
+  }
 }
 
 /**
- * 이미지 삭제
- * @param imageUrls
+ * 게시물의 모든 이미지 삭제
+ * @param postId - 삭제할 게시물의 ID
  */
-export async function deleteImages(imageUrls: string[]) {
+export async function deletePostImages(postId: string) {
+  const supabase = await createClient()
 
-  // todo
-  // 이미지 url을 받아 storage에서 삭제
+  // 인증 체크
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
 
+  if (!user) {
+    return { error: '로그인이 필요합니다.' }
+  }
 
+  try {
+    // postId 폴더 내 모든 파일 목록 조회
+    const { data: files, error: listError } = await supabase.storage
+      .from('post-images')
+      .list(`${user.id}/${postId}`)
 
+    if (listError) {
+      console.error('File list error:', listError)
+      return { error: '파일 목록 조회에 실패했습니다.' }
+    }
+
+    // 파일이 없으면 성공 처리
+    if (!files || files.length === 0) {
+      return { success: true }
+    }
+
+    // 파일 경로 생성
+    const filePaths = files.map(file => `${user.id}/${postId}/${file.name}`)
+
+    // Storage에서 삭제
+    const { error: deleteError } = await supabase.storage
+      .from('post-images')
+      .remove(filePaths)
+
+    if (deleteError) {
+      console.error('Delete error:', deleteError)
+      return { error: '이미지 삭제에 실패했습니다.' }
+    }
+
+    return { success: true }
+  } catch (error) {
+    console.error('Delete images error:', error)
+    return { error: '이미지 삭제 중 오류가 발생했습니다.' }
+  }
 }

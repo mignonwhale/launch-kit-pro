@@ -72,14 +72,11 @@ import { handleImageUpload, MAX_FILE_SIZE } from "@/lib/tiptap-utils"
 
 // --- Styles ---
 import "@/components/tiptap-templates/simple/simple-editor.scss"
+// Youtube
+import { Youtube } from "@tiptap/extension-youtube"
 
 import content from "@/components/tiptap-templates/simple/data/content.json"
 import {useEffect} from "react";
-
-interface SimpleEditorProps {
-  initialContent?: string
-  onChange?: (html: string) => void
-}
 
 const MainToolbarContent = ({
   onHighlighterClick,
@@ -193,9 +190,10 @@ const MobileToolbarContent = ({
 interface SimpleEditorProps {
   initialContent?: string;
   onChange?: (html: string) => void;
+  postId: string;
 }
 
-export function SimpleEditor({ initialContent, onChange }: SimpleEditorProps = {}) {
+export function SimpleEditor({ initialContent, onChange, postId }: SimpleEditorProps) {
   const isMobile = useIsMobile()
   const { height } = useWindowSize()
   const [mobileView, setMobileView] = React.useState<
@@ -237,8 +235,16 @@ export function SimpleEditor({ initialContent, onChange }: SimpleEditorProps = {
         accept: "image/*",
         maxSize: MAX_FILE_SIZE,
         limit: 3,
-        upload: handleImageUpload,
+        upload: (file, onProgress, abortSignal) =>
+          handleImageUpload(file, postId, onProgress, abortSignal),
         onError: (error) => console.error("Upload failed:", error),
+      }),
+      //[custom add]
+      Youtube.configure({
+        width: 640,
+        height: 360,
+        // controls: false, // 유튜브 컨트롤 숨기기
+        // nocookie: true,  // 쿠키 없는 모드
       }),
     ],
     // [custom add]
