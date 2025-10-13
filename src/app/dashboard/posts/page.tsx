@@ -1,16 +1,9 @@
-import Link from 'next/link'
-import { Plus, FileText, Edit, Trash2, Eye } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import { getPosts } from '@/app/actions/post'
-import type { Database } from '@/lib/database.types'
+import Link from 'next/link';
+import {Edit, Eye, FileText, Plus} from 'lucide-react';
+import {Button} from '@/components/ui/button';
+import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from '@/components/ui/table';
+import {getPosts} from '@/app/actions/post';
+import type {Database} from '@/lib/database.types';
 
 // PostStatus 타입 추출
 type PostStatus = Database['public']['Tables']['posts']['Row']['status']
@@ -85,13 +78,13 @@ export default async function PostsPage() {
                     )}
                   </TableCell>
                   <TableCell>
-                    {/*<span*/}
-                    {/*  className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${*/}
-                    {/*    statusConfig[post.status].color*/}
-                    {/*  }`}*/}
-                    {/*>*/}
-                    {/*  {statusConfig[post.status].label}*/}
-                    {/*</span>*/}
+                    <span
+                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                        statusConfig[post.status].color
+                      }`}
+                    >
+                      {statusConfig[post.status].label}
+                    </span>
                   </TableCell>
                   <TableCell className="text-sm text-gray-500">
                     {new Date(post.created_at).toLocaleDateString('ko-KR', {

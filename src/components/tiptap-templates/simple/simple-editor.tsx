@@ -239,7 +239,7 @@ export function SimpleEditor({ initialContent, onChange, postId }: SimpleEditorP
           handleImageUpload(file, postId, onProgress, abortSignal),
         onError: (error) => console.error("Upload failed:", error),
       }),
-      //[custom add]
+      // [custom add]
       Youtube.configure({
         width: 640,
         height: 360,
