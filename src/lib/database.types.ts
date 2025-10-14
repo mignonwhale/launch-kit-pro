@@ -79,6 +79,41 @@ export interface Database {
           updated_at?: string
         }
       }
+      post_images: {
+        Row: {
+          id: string
+          post_id: string
+          image_url: string
+          file_size: number
+          mime_type: string
+          width: number | null
+          height: number | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          post_id: string
+          image_url: string
+          file_size: number
+          mime_type: string
+          width?: number | null
+          height?: number | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          post_id?: string
+          image_url?: string
+          file_size?: number
+          mime_type?: string
+          width?: number | null
+          height?: number | null
+          created_at?: string
+          updated_at?: string
+        }
+      }
     }
   }
 }

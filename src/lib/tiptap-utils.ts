@@ -315,8 +315,8 @@ export const handleImageUpload = async (
     formData.append('postId', postId)
 
     // Call Server Action
-    const { uploadImage } = await import('@/app/actions/post')
-    const result = await uploadImage(formData)
+    const { uploadImage_old } = await import('@/app/actions/post')
+    const result = await uploadImage_old(formData)
 
     if (result.error) {
       throw new Error(result.error)

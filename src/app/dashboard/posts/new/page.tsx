@@ -9,6 +9,7 @@ import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from '@/components/ui/select';
 import {createPostAction, deletePostImages} from "@/app/actions/post";
+
 import {SubmitButton} from "@/components/auth/submit-button";
 import {extractTextFromHtml} from "@/lib/post-utils";
 import {Toast} from "@/components/ui/toast";
@@ -18,17 +19,21 @@ import {Checkbox} from "@/components/ui/checkbox";
 
 
 export default function NewPostPage() {
+
   // 페이지 로드 시 postId 미리 생성
   const [postId] = useState(() => crypto.randomUUID());
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [isPinned, setIsPinned] = useState(false);  // Checkbox 상태
   const [status, setStatus] = useState<'draft' | 'published' | 'archived'>('draft');
-  const [state, formAction] = useActionState(createPostAction, {error: ''});
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-  const router = useRouter();
 
-  // Toast hook
+  const createPostwithId = async (prevState: { error: string | null }, formData: FormData) => {
+    return await createPostAction(prevState, postId, formData);
+  }
+  const [state, formAction] = useActionState(createPostwithId, {error: ''});
+
+  const router = useRouter();
   const {toasts, showToast, removeToast} = useToast();
 
   /**
@@ -110,7 +115,7 @@ export default function NewPostPage() {
   /**
    * 취소 버튼 클릭 핸들러
    */
-  const handleCancel = async (e: React.MouseEvent<HTMLAnchorElement>) => {
+  const handleCancel = async (e: React.MouseEvent<HTMLButtonElement>) => {
     if (hasUnsavedChanges) {
       e.preventDefault();
       const confirmed = window.confirm(
@@ -171,7 +176,7 @@ export default function NewPostPage() {
 
           <div className="space-y-2">
             <Label htmlFor="status">상태</Label>
-            <Select value={status} name="status" onValueChange={(value: any) => setStatus(value)}>
+            <Select value={status} name="status" onValueChange={(value: never) => setStatus(value)}>
               <SelectTrigger id="status" className="w-[200px]">
                 <SelectValue placeholder="상태 선택"/>
               </SelectTrigger>
@@ -212,8 +217,8 @@ export default function NewPostPage() {
 
         {/*하단 액션*/}
         <div className="flex items-center justify-between">
-          <Link href="/dashboard/posts" onClick={handleCancel}>
-            <Button type="button" variant="outline">
+          <Link href="/dashboard/posts">
+            <Button type="button" variant="outline" onClick={handleCancel}>
               취소
             </Button>
           </Link>

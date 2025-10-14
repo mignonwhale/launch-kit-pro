@@ -1,11 +1,12 @@
-'use client'
+'use client';
 
-import { useFormStatus } from 'react-dom'
-import { Button } from '@/components/ui/button'
+import {Button} from '@/components/ui/button';
+import {useFormStatus} from "react-dom";
 
 interface SubmitButtonProps {
   children: React.ReactNode
   className?: string
+  // pending?: boolean
 }
 
 /**
@@ -13,7 +14,7 @@ interface SubmitButtonProps {
  * - useFormStatus로 자동 로딩 상태 관리
  * - 제출 중에는 버튼 비활성화 및 로딩 표시
  */
-export function SubmitButton({ children, className }: SubmitButtonProps) {
+export function SubmitButton({ children, className/*, pending */}: SubmitButtonProps) {
   const { pending } = useFormStatus()
 
   return (

@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto'
+import {createClient} from "@/lib/supabase/server";
 
 /**
  * 서버 전용 유틸리티
@@ -41,4 +42,39 @@ export function generateSlug(title: string): string {
 
   // 영문/숫자가 있으면 그것을 사용 + UUID
   return `${slug}-${uuid}`
+}
+
+/**
+ * storage에서 파일 삭제
+ * @param imageFilePaths
+ */
+export async function deleteImage(imageFilePaths: string[]) {
+  const supabase = await createClient();
+  const {error: deleteError} = await supabase.storage
+    .from('post-images')
+    .remove(imageFilePaths);
+
+  if (deleteError) {
+    console.error('Failed to delete images from storage:', deleteError);
+    return {error: '이미지 삭제에 실패했습니다.'};
+  }
+
+  return {error: null};
+}
+
+export async function getImagesPathsByPostId(userId: string, postId: string) {
+  const supabase = await createClient();
+  const {data: files, error: listError} = await supabase.storage
+    .from('post-images')
+    .list(`${userId}/${postId}`);
+
+  if (listError) {
+    console.error('Failed to get image file list error from storage:', listError);
+    return {error: '파일 목록 조회에 실패했습니다.', filePaths: []};
+  }
+
+  // 파일 경로 생성
+  const filePaths = files.map(file => `${userId}/${postId}/${file.name}`);
+
+  return {error: null, filePaths: filePaths};
 }

@@ -81,3 +81,31 @@ export function extractTextFromHtml(html: string): string {
   // 연속된 공백을 하나로 정리하고 trim
   return plainText.replace(/\s+/g, ' ').trim()
 }
+
+/**
+ * HTML에서 이미지 URL 추출
+ * @param html - HTML 콘텐츠
+ * @returns 이미지 URL 배열 (Storage 경로만, 전체 URL에서 경로 부분 추출)
+ *
+ * ✅ 클라이언트/서버 공용 가능
+ */
+export function extractImageUrls(html: string): string[] {
+  const imgRegex = /<img[^>]+src="([^">]+)"/g
+  const urls: string[] = []
+  let match
+
+  while ((match = imgRegex.exec(html)) !== null) {
+    const fullUrl = match[1]
+
+    // Supabase Storage URL 형식: https://<project-ref>.supabase.co/storage/v1/object/public/post-images/<path>
+    // 또는: https://<custom-domain>/storage/v1/object/public/post-images/<path>
+    // Storage 경로만 추출 (user-id/post-id/filename.ext)
+    const storagePathMatch = fullUrl.match(/\/post-images\/(.+)$/)
+
+    if (storagePathMatch) {
+      urls.push(storagePathMatch[1])
+    }
+  }
+
+  return urls
+}
