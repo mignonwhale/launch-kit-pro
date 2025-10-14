@@ -27,9 +27,10 @@ export default function NewPostPage() {
   const [isPinned, setIsPinned] = useState(false);  // Checkbox 상태
   const [status, setStatus] = useState<'draft' | 'published' | 'archived'>('draft');
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [files, setFiles] = useState<File[]>([]); // blob 파일
 
   const createPostwithId = async (prevState: { error: string | null }, formData: FormData) => {
-    return await createPostAction(prevState, postId, formData);
+    return await createPostAction(prevState, formData, postId, files);
   }
   const [state, formAction] = useActionState(createPostwithId, {error: ''});
 

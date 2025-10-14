@@ -119,7 +119,7 @@ const createPostSchema = z.object({
  * - Supabase에 삽입
  * - 성공 시 게시물 목록으로 리다이렉트
  */
-export async function createPostAction(prevState: { error: string | null }, postId: string, formData: FormData) {
+export async function createPostAction(prevState: { error: string | null }, formData: FormData, postId: string, files: File[]) {
   const supabase = await createClient();
 
   // 현재 로그인 사용자 확인
@@ -163,11 +163,36 @@ export async function createPostAction(prevState: { error: string | null }, post
   // 제목 기반 slug 자동 생성(등록시에만 생성함)
   const slug = generateSlug(title);
 
-  // DB 삽입 데이터 구성
+
+  // 이미지 처리
+  // 1. HTML에서 이미지 경로 추출
+  const newImages = extractImageUrls(cleanContent);
+  
+  // 2. blob 업로드
+  const uploadedUrls: Record<string, string> = {};
+  for (const file of files) {
+    const {error, url: publicUrl} = await uploadImage(postId, file)
+    if(error) {
+      console.error(error); //  TODO 파일수정때문에 전체 생성이 막히면 안될듯
+    }
+    if(publicUrl) {
+      uploadedUrls[file.name] = publicUrl;
+    }
+  }
+  // 3. newContent 내 blob URL을 public URL로 교체
+  let finalHTML = cleanContent;
+  for (const [fileName, url] of Object.entries(uploadedUrls)) {
+    finalHTML = finalHTML.replace(
+      new RegExp(`blob:[^"']+${fileName}`, 'g'),
+      url
+    );
+  }
+
+  // 4.post 테이블 저장
   const insertData: PostInsert = {
     author_id: user.id,
     title,
-    content: cleanContent,
+    content: finalHTML,
     status,
     is_pinned: is_pinned === 'true',
     slug,
@@ -175,94 +200,28 @@ export async function createPostAction(prevState: { error: string | null }, post
     published_at: status === 'published' ? new Date().toISOString() : null,
     ...(postId && {id: postId}), // postId가 있으면 명시적으로 지정
   };
-
   const {error} = await supabase.from('posts').insert(insertData);
-
   if (error) {
     console.error('Post creation error:', error);
     return {error: '게시물 생성에 실패했습니다.'};
   }
 
-  // content의 이미지를 post_images 테이블에 저장
-  try {
-    // 1. 현재 content에서 이미지 URL 추출
-    const currentImageUrls = extractImageUrls(cleanContent);
-
-    if (currentImageUrls && currentImageUrls.length > 0) {
-      // 2. post_images 테이블 데이터 생성
-      const imageRecords = currentImageUrls.map((imageUrl) => {
-        return {
-          post_id: postId,
-          image_url: imageUrl,
-          file_size: null, // todo 필요?
-          mime_type: null, // todo 필요?
-        };
-      });
-      if (imageRecords.length > 0) {
-        const {error: insertError} = await supabase.from('post_images').insert(imageRecords);
-        if (insertError) {
-          console.error('Failed to insert post_images:', insertError);
-        }
-      }
-
-      // 3. 이미지 동기화: content의 이미지와 post_images 테이블 동기화
-      const {filePaths: existingStorage} = await getImagesPathsByPostId(user.id, postId);
-      if (existingStorage && existingStorage.length > 0) {
-        const imagePathsForDelete = existingStorage.filter((path) => !currentImageUrls.includes(path));
-        if (imagePathsForDelete && imagePathsForDelete.length > 0) {
-          const {error: deleteError} = await deleteImage(imagePathsForDelete);
-          if (deleteError) {
-            console.error(deleteError);
-          }
-        }
-      }
-    } else {
-      // 4. 스토리지 동기화: content의 이미지 = 0인 경우 스토리지 전체 삭제
-      const {filePaths: existingStorage} = await getImagesPathsByPostId(user.id, postId);
-      if (existingStorage && existingStorage.length > 0) {
-        // 스토리지만 삭제
-        const {error: deleteError} = await deleteImage(existingStorage);
-        if (deleteError) {
-          return {error: deleteError};
-        }
-      }
+  // 5. post_images 테이블 저장
+  // 새 이미지 insert = publicUrl/ 삭제된 이미지 delete = deleteUrls
+  // todo url인지 storage path인지 확인할것 - 우선 url
+  if(newImages.length > 0) {
+    const imageRecords = newImages.map((imageUrl) => {
+      return {
+        post_id: postId,
+        image_url: imageUrl,
+        file_size: null, // todo 필요?
+        mime_type: null, // todo 필요?
+      };
+    });
+    const {error: insertError} = await supabase.from('post_images').insert(imageRecords);
+    if (insertError) {
+      console.error('Failed to insert post_images:', insertError);
     }
-
-
-  } catch (error) {
-    console.error('Error during post_images insert:', error);
-    // post_images 삽입 실패해도 게시물 생성은 완료
-  }
-
-  // 이미지 정리: Storage에 있지만 content에 포함되지 않은 이미지는 삭제
-  // (사용자가 이미지를 업로드한 후 content에서 제거하고 저장한 경우)
-  try {
-    // 1. 현재 content에서 이미지 URL 추출
-    const currentImageUrls = extractImageUrls(cleanContent);
-
-    // 2. 기존 storage에서 이미지 경로 조회
-    const {error: listError, filePaths: existingImages} = await getImagesPathsByPostId(user.id, postId);
-    if (listError) {
-      return {error: listError};
-    }
-
-    // 3. 삭제할 이미지 찾기 (storage에는 있지만 새 content에는 없는 이미지)
-    if (existingImages && existingImages.length > 0) {
-      const imagesToDelete = existingImages.filter(
-        (path) => !currentImageUrls.includes(path)
-      );
-
-      // 4. Storage에서 삭제
-      if (imagesToDelete.length > 0) {
-        const {error: storageError} = await deleteImage(imagesToDelete);
-        if (storageError) {
-          return {error: storageError};
-        }
-      }
-    }
-  } catch (error) {
-    console.error('Error during image cleanup:', error);
-    // 이미지 정리 실패해도 게시물 생성은 계속 진행
   }
 
   // 캐시 갱신 및 리다이렉트
@@ -358,16 +317,6 @@ export async function updatePostAction(prevState: { error: string | null }, form
     publishedAt = null;
   }
 
-  const updateData: PostUpdate = {
-    title,
-    content: cleanNewContent,
-    status,
-    is_pinned: is_pinned === 'true',
-    excerpt: excerpt || null,
-    published_at: publishedAt,
-  };
-
-
   // 이미지 처리
   // 1. HTML에서 이미지 경로 추출
   const oldImages = extractImageUrls(oldContent);
@@ -375,11 +324,12 @@ export async function updatePostAction(prevState: { error: string | null }, form
 
   // 2. blob URL → 실제 파일 매핑
   const blobImages = newImages.filter((src) => src.startsWith('blob:'));
-  const toDelete = oldImages.filter(
+  const deleteUrls = oldImages.filter(
     (src) => !newImages.includes(src) && src.includes('supabase.co')
   );
   // 3️. blob 업로드
   const uploadedUrls: Record<string, string> = {};
+  const updateUrls: string[] = [];
   for (const file of files) {
     const {error, url: publicUrl} = await uploadImage(postId, file)
     if(error) {
@@ -387,6 +337,7 @@ export async function updatePostAction(prevState: { error: string | null }, form
     }
     if(publicUrl) {
       uploadedUrls[file.name] = publicUrl;
+      updateUrls.push(publicUrl)
     }
   }
   // 4️. newContent 내 blob URL을 public URL로 교체
@@ -397,10 +348,9 @@ export async function updatePostAction(prevState: { error: string | null }, form
       url
     );
   }
-
   // 5️. 삭제 대상 이미지 제거
-  if (toDelete.length > 0) {
-    const removePaths = toDelete.map((url) =>
+  if (deleteUrls.length > 0) {
+    const removePaths = deleteUrls.map((url) =>
       url.split('/storage/v1/object/public/post_image/')[1]
     );
     const {error:deleteError} = await deleteImage(removePaths)
@@ -408,8 +358,16 @@ export async function updatePostAction(prevState: { error: string | null }, form
       console.error(deleteError);
     }
   }
-
-  // 6️. DB 업데이트
+  
+  // 6. post 테이블 업데이트
+  const updateData: PostUpdate = {
+    title,
+    content: finalHTML,
+    status,
+    is_pinned: is_pinned === 'true',
+    excerpt: excerpt || null,
+    published_at: publishedAt,
+  };
   const {error} = await supabase.from('posts').update(updateData).eq('id', postId);
 
   if (error) {
@@ -417,190 +375,41 @@ export async function updatePostAction(prevState: { error: string | null }, form
     return {error: '게시물 수정에 실패했습니다.'};
   }
 
+  // 7. post_images 테이블 업데이트
+  // 새 이미지 insert = publicUrl/ 삭제된 이미지 delete = deleteUrls
+  // todo url인지 storage path인지 확인할것 - 우선 url
+  // 생성
+   if(updateUrls.length > 0) {
+     const imageRecords = updateUrls.map((imageUrl) => {
+       return {
+         post_id: postId,
+         image_url: imageUrl,
+         file_size: null, // todo 필요?
+         mime_type: null, // todo 필요?
+       };
+     });
+     const {error: insertError} = await supabase.from('post_images').insert(imageRecords);
+     if (insertError) {
+       console.error('Failed to insert post_images:', insertError);
+     }
+   }
+  // 삭제
+  if (deleteUrls.length > 0) {
+    const { error: deleteError } = await supabase
+      .from('post_images')
+      .delete()
+      .eq('post_id', postId)
+      .in('image_url', deleteUrls)
+
+    if(deleteError) {
+      console.error('Failed to delete post_images:', deleteError);
+    }
+  }
+
+  // 캐시 갱신 및 리다이렉트
   revalidatePath('/dashboard/posts');
   redirect('/dashboard/posts');
 }
-
-// export async function updatePostAction(prevState: { error: string | null }, postId: string, formData: FormData) {
-//   // postId 형식 검증: URL 파라미터에서 직접 오기 때문에, DB 접근 전에 무조건 검증
-//   const idCheck = z.uuid().safeParse(postId);
-//   if (!idCheck.success) {
-//     return {error: '유효하지 않은 게시물 ID입니다.'};
-//   }
-//
-//   const supabase = await createClient();
-//
-//   // 현재 로그인 사용자 확인
-//   const {
-//     data: {user},
-//   } = await supabase.auth.getUser();
-//
-//   if (!user) {
-//     return {error: '로그인이 필요합니다.'};
-//   }
-//
-//   // 기존 게시물 조회 (권한 체크 및 published_at 확인용)
-//   const {data: existingPost, error: fetchError} = await supabase
-//     .from('posts')
-//     .select('author_id, status, published_at')
-//     .eq('id', postId)
-//     .single();
-//
-//   if (fetchError || !existingPost) {
-//     return {error: '게시물을 찾을 수 없습니다.'};
-//   }
-//
-//   // 작성자 권한 체크
-//   if (existingPost.author_id !== user.id) {
-//     return {error: '게시물을 수정할 권한이 없습니다.'};
-//   }
-//
-//   // formData 안전 추출 (항상 문자열로 변환)
-//   const rawData = {
-//     id: postId,
-//     title: formData.get('title')?.toString() ?? '',
-//     content: formData.get('content')?.toString() ?? '',
-//     status: formData.get('status')?.toString() ?? 'draft',
-//     is_pinned: formData.get('isPinned')?.toString() ?? 'false',
-//   };
-//
-//   // Zod 검증
-//   const validated = updatePostSchema.safeParse(rawData);
-//
-//   if (!validated.success) {
-//     const errors = z.treeifyError(validated.error);
-//     return {
-//       error:
-//         errors.properties?.title?.errors[0] ||
-//         errors.properties?.content?.errors[0] ||
-//         errors.properties?.status?.errors[0] ||
-//         'Invalid input',
-//     };
-//   }
-//
-//   // 검증된 데이터
-//   const {title, content, status, is_pinned} = validated.data;
-//
-//   // html 정화(XSS 방지)
-//   const cleanContent = sanitizeContent(content);
-//   // excerpt 자동 생성
-//   const excerpt = generateExcerpt(cleanContent);
-//
-//   // published_at 처리: draft → published 전환 시에만 설정
-//   let publishedAt = existingPost.published_at;
-//   if (existingPost.status !== 'published' && status === 'published') {
-//     publishedAt = new Date().toISOString();
-//   } else if (status !== 'published') {
-//     publishedAt = null;
-//   }
-//
-//   const updateData: PostUpdate = {
-//     title,
-//     content: cleanContent,
-//     status,
-//     is_pinned: is_pinned === 'true',
-//     excerpt: excerpt || null,
-//     published_at: publishedAt,
-//   };
-//
-//   // 이미지 동기화: content의 이미지와 post_images 테이블 동기화
-//   try {
-//     // 1. 현재 content에서 이미지 URL 추출
-//     const currentImageUrls = extractImageUrls(cleanContent);
-//
-//     // 2. 기존 post_images 테이블에서 이미지 레코드 조회
-//     const {data: existingImages, error: fetchError} = await supabase
-//       .from('post_images')
-//       .select('*')
-//       .eq('post_id', postId);
-//
-//     if (fetchError) {
-//       console.error('Failed to fetch existing images:', fetchError);
-//     } else if (existingImages) {
-//       const existingImageUrls = existingImages.map((img) => img.image_url);
-//
-//       // 3. 삭제할 이미지 찾기 (기존에는 있지만 새 content에는 없는 이미지)
-//       const imagesToDelete = existingImages.filter(
-//         (img) => !currentImageUrls.includes(img.image_url)
-//       );
-//
-//       // 4. Storage와 DB에서 삭제
-//       if (imagesToDelete.length > 0) {
-//         const filePaths = imagesToDelete.map((img) => img.image_url);
-//
-//         // Storage에서 삭제
-//         const {error: storageError} = await supabase.storage
-//           .from('post-images')
-//           .remove(filePaths);
-//
-//         if (storageError) {
-//           console.error('Failed to delete images from storage:', storageError);
-//         }
-//
-//         // DB에서 삭제
-//         const imageIds = imagesToDelete.map((img) => img.id);
-//         const {error: dbDeleteError} = await supabase
-//           .from('post_images')
-//           .delete()
-//           .in('id', imageIds);
-//
-//         if (dbDeleteError) {
-//           console.error('Failed to delete images from DB:', dbDeleteError);
-//         }
-//       }
-//
-//       // 5. 새로 추가할 이미지 찾기 (content에는 있지만 post_images에는 없는 이미지)
-//       const imagesToAdd = currentImageUrls.filter(
-//         (url) => !existingImageUrls.includes(url)
-//       );
-//
-//       // 6. 새 이미지를 post_images에 INSERT
-//       if (imagesToAdd.length > 0) {
-//         // Storage에서 파일 메타데이터 조회
-//         const {error: listError, filePaths} = await getImagesPathsByPostId(user.id, postId);
-//         if (listError) {
-//           console.error('Failed to get image metadata:', listError);
-//         } else if (filePaths) {
-//           // content의 새 이미지와 Storage 파일 매칭하여 post_images에 INSERT
-//           // const imageRecords = imagesToAdd
-//           //   .map((imageUrl) => {
-//           //     const fileInfo = filePaths.find((f) => f.path === imageUrl);
-//           //     if (fileInfo) {
-//           //       return {
-//           //         post_id: postId,
-//           //         image_url: fileInfo.path,
-//           //         file_size: fileInfo.size,
-//           //         mime_type: fileInfo.mimetype,
-//           //       };
-//           //     }
-//           //     return null;
-//           //   })
-//           //   .filter((record) => record !== null);
-//           //
-//           // if (imageRecords.length > 0) {
-//           //   const {error: insertError} = await supabase.from('post_images').insert(imageRecords);
-//           //   if (insertError) {
-//           //     console.error('Failed to insert post_images:', insertError);
-//           //   }
-//           // }
-//         }
-//       }
-//     }
-//   } catch (error) {
-//     console.error('Error during image sync:', error);
-//     // 이미지 동기화 실패해도 게시물 수정은 계속 진행
-//   }
-//
-//   const {error} = await supabase.from('posts').update(updateData).eq('id', postId);
-//
-//   if (error) {
-//     console.error('Post update error:', error);
-//     return {error: '게시물 수정에 실패했습니다.'};
-//   }
-//
-//   revalidatePath('/dashboard/posts');
-//   redirect('/dashboard/posts');
-// }
 
 /**
  * 게시물 삭제 Server Action
