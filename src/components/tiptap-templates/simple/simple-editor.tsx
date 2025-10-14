@@ -68,7 +68,7 @@ import { useCursorVisibility } from "@/hooks/use-cursor-visibility"
 import { ThemeToggle } from "@/components/tiptap-templates/simple/theme-toggle"
 
 // --- Lib ---
-import { handleImageUpload, MAX_FILE_SIZE } from "@/lib/tiptap-utils"
+import { MAX_FILE_SIZE } from "@/lib/tiptap-utils"
 
 // --- Styles ---
 import "@/components/tiptap-templates/simple/simple-editor.scss"
@@ -191,9 +191,10 @@ interface SimpleEditorProps {
   initialContent?: string;
   onChange?: (html: string) => void;
   postId: string;
+  onImageAdd?: (file: File, blobUrl: string) => void;
 }
 
-export function SimpleEditor({ initialContent, onChange, postId }: SimpleEditorProps) {
+export function SimpleEditor({ initialContent, onChange, postId, onImageAdd }: SimpleEditorProps) {
   const isMobile = useIsMobile()
   const { height } = useWindowSize()
   const [mobileView, setMobileView] = React.useState<
@@ -235,8 +236,18 @@ export function SimpleEditor({ initialContent, onChange, postId }: SimpleEditorP
         accept: "image/*",
         maxSize: MAX_FILE_SIZE,
         limit: 3,
-        upload: (file, onProgress, abortSignal) =>
-          handleImageUpload(file, postId, onProgress, abortSignal),
+        upload: (file, onProgress, abortSignal) => {
+          // Blob URL 생성 (Storage 업로드 없이)
+          const blobUrl = URL.createObjectURL(file);
+
+          // File과 blobUrl을 부모 컴포넌트로 전달
+          onImageAdd?.(file, blobUrl);
+
+          // Progress 100% 보고
+          onProgress?.({ progress: 100 });
+
+          return Promise.resolve(blobUrl);
+        },
         onError: (error) => console.error("Upload failed:", error),
       }),
       // [custom add]

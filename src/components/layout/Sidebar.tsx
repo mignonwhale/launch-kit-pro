@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { Home, FileText, Settings, LogOut } from 'lucide-react'
+import { logoutAction } from '@/app/actions/auth'
 
 const navigation = [
   { name: '대시보드', href: '/dashboard', icon: Home },
@@ -59,7 +60,7 @@ export function Sidebar() {
 
             {/* 로그아웃 */}
             <li className="mt-auto">
-              <form action="/api/auth/logout" method="POST">
+              <form action={logoutAction}>
                 <button
                   type="submit"
                   className="group -mx-2 flex w-full gap-x-3 rounded-md p-3 text-sm font-semibold leading-6 text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors"

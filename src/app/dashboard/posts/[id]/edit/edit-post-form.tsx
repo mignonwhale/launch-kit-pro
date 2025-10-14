@@ -9,7 +9,7 @@ import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select';
 import {updatePostAction} from "@/app/actions/post";
-import {extractTextFromHtml} from "@/lib/post-utils";
+import {extractTextFromHtml, extractBlobUrls} from "@/lib/post-utils";
 import {Toast} from "@/components/ui/toast";
 import {useToast} from "@/hooks/use-toast";
 import {useRouter} from "next/navigation";
@@ -36,7 +36,7 @@ export default function EditPostForm({post}: EditPostFormProps) {
   const [isPinned, setIsPinned] = useState(post.is_pinned);
   const [status, setStatus] = useState<'draft' | 'published' | 'archived'>(post.status);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-  const [files, setFiles] = useState<File[]>([]); // blob 파일
+  const [imageMap, setImageMap] = useState<Map<string, File>>(new Map()); // blob URL -> File 매핑
 
   // 초기값 저장 (변경사항 추적용)
   const [initialValues] = useState({
@@ -48,12 +48,31 @@ export default function EditPostForm({post}: EditPostFormProps) {
 
   // useActionState()이 요구하는 server action 형태에 맞추기 위해 wrapper 함수 만들기
   const updatePostWithId = async (prevState: { error: string | null }, formData: FormData) => {
-    return await updatePostAction(prevState, formData, post.id, post.content, files);
+    // Map을 배열로 변환하여 FormData에 추가
+    const blobUrls: string[] = [];
+    const files: File[] = [];
+    imageMap.forEach((file, blobUrl) => {
+      blobUrls.push(blobUrl);
+      files.push(file);
+    });
+
+    // FormData에 추가
+    blobUrls.forEach((url) => formData.append('blobUrls', url));
+    files.forEach((file) => formData.append('files', file));
+
+    return await updatePostAction(prevState, formData, post.id, post.content);
   };
   const [state, formAction, isPending] = useActionState(updatePostWithId, {error: ''});
 
   const router = useRouter();
   const {toasts, showToast, removeToast} = useToast();
+
+  /**
+   * 이미지 추가 핸들러 (에디터에서 호출)
+   */
+  const handleImageAdd = (file: File, blobUrl: string) => {
+    setImageMap((prev) => new Map(prev).set(blobUrl, file));
+  };
 
   /**
    * 제목 검증
@@ -145,10 +164,25 @@ export default function EditPostForm({post}: EditPostFormProps) {
       );
 
       if (confirmed) {
+        // Blob URL 해제 (새로 추가된 이미지만)
+        const blobUrls = extractBlobUrls(content);
+        blobUrls.forEach((url) => URL.revokeObjectURL(url));
+
         router.push('/dashboard/posts');
       }
     }
   };
+
+  /**
+   * 컴포넌트 언마운트 시 Blob URL 해제
+   */
+  useEffect(() => {
+    return () => {
+      // 컴포넌트 언마운트 시 Blob URL 해제
+      const blobUrls = extractBlobUrls(content);
+      blobUrls.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [content]);
 
   return (
     <div className="space-y-6">
@@ -231,7 +265,12 @@ export default function EditPostForm({post}: EditPostFormProps) {
             <Label>본문</Label>
           </div>
           <div className="p-6">
-            <SimpleEditor initialContent={content} onChange={setContent} postId={post.id}/>
+            <SimpleEditor
+              initialContent={content}
+              onChange={setContent}
+              postId={post.id}
+              onImageAdd={handleImageAdd}
+            />
           </div>
         </div>
 

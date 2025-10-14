@@ -271,3 +271,26 @@ export async function updatePasswordAction(prevState: { error: string | null }, 
   // 로그인 페이지로 리다이렉트
   redirect('/login')
 }
+
+/**
+ * 로그아웃 Server Action
+ * - 현재 사용자 세션 종료
+ * - 성공 시 로그인 페이지로 리다이렉트
+ */
+export async function logoutAction() {
+  const supabase = await createClient()
+
+  // Supabase 로그아웃 (세션 삭제)
+  const {error} = await supabase.auth.signOut()
+
+  if (error) {
+    console.error('Logout error:', error)
+    return {error: '로그아웃에 실패했습니다. 다시 시도해 주세요.'}
+  }
+
+  // 로그아웃 성공 후 서버 캐시 갱신
+  revalidatePath('/', 'layout')
+
+  // 로그인 페이지로 리다이렉트
+  redirect('/login')
+}

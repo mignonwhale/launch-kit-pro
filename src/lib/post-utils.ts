@@ -38,6 +38,10 @@ export function sanitizeContent(html: string): string {
       div: ['data-youtube-video', 'class'],  // 유튜브 래퍼 속성
     },
     allowedIframeHostnames: ['www.youtube.com', 'youtube.com'],
+    // Blob URL 허용 (이미지 임시 저장용, Server Action에서 실제 URL로 교체됨)
+    allowedSchemesByTag: {
+      img: ['http', 'https', 'data', 'blob'],  // blob: 프로토콜 허용
+    },
   })
 }
 
@@ -97,6 +101,11 @@ export function extractImageUrls(html: string): string[] {
   while ((match = imgRegex.exec(html)) !== null) {
     const fullUrl = match[1]
 
+    // Blob URL은 무시 (임시 URL이므로 DB에 저장하지 않음)
+    if (fullUrl.startsWith('blob:')) {
+      continue
+    }
+
     // Supabase Storage URL 형식: https://<project-ref>.supabase.co/storage/v1/object/public/post-images/<path>
     // 또는: https://<custom-domain>/storage/v1/object/public/post-images/<path>
     // Storage 경로만 추출 (user-id/post-id/filename.ext)
@@ -108,4 +117,27 @@ export function extractImageUrls(html: string): string[] {
   }
 
   return urls
+}
+
+/**
+ * HTML에서 Blob URL 추출
+ * @param html - HTML 콘텐츠
+ * @returns Blob URL 배열
+ *
+ * ✅ 클라이언트/서버 공용 가능
+ */
+export function extractBlobUrls(html: string): string[] {
+  const imgRegex = /<img[^>]+src="([^">]+)"/g
+  const blobUrls: string[] = []
+  let match
+
+  while ((match = imgRegex.exec(html)) !== null) {
+    const fullUrl = match[1]
+
+    if (fullUrl.startsWith('blob:')) {
+      blobUrls.push(fullUrl)
+    }
+  }
+
+  return blobUrls
 }

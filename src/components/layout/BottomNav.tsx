@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { Home, FileText, Settings, LogOut } from 'lucide-react'
+import { logoutAction } from '@/app/actions/auth'
 
 const navigation = [
   { name: '대시보드', href: '/dashboard', icon: Home },
@@ -13,15 +14,6 @@ const navigation = [
 
 export function BottomNav() {
   const pathname = usePathname()
-
-  const handleLogout = async () => {
-    // Server Action 형태로 로그아웃
-    const form = document.createElement('form')
-    form.method = 'POST'
-    form.action = '/api/auth/logout'
-    document.body.appendChild(form)
-    form.submit()
-  }
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-gray-200 lg:hidden safe-area-inset-bottom">
@@ -57,13 +49,15 @@ export function BottomNav() {
         })}
 
         {/* 로그아웃 버튼 */}
-        <button
-          onClick={handleLogout}
-          className="flex flex-col items-center justify-center gap-1 text-gray-500 hover:text-red-600 active:text-red-600 transition-colors"
-        >
-          <LogOut className="h-6 w-6 text-gray-400" />
-          <span className="text-xs font-medium text-gray-600">로그아웃</span>
-        </button>
+        <form action={logoutAction} className="contents">
+          <button
+            type="submit"
+            className="flex flex-col items-center justify-center gap-1 text-gray-500 hover:text-red-600 active:text-red-600 transition-colors"
+          >
+            <LogOut className="h-6 w-6 text-gray-400" />
+            <span className="text-xs font-medium text-gray-600">로그아웃</span>
+          </button>
+        </form>
       </div>
     </nav>
   )

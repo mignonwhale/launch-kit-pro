@@ -62,19 +62,19 @@ export async function deleteImage(imageFilePaths: string[]) {
   return {error: null};
 }
 
-export async function getImagesPathsByPostId(userId: string, postId: string) {
+export async function getImagesPathsByPostId(postId: string) {
   const supabase = await createClient();
   const {data: files, error: listError} = await supabase.storage
     .from('post-images')
-    .list(`${userId}/${postId}`);
+    .list(postId);
 
   if (listError) {
     console.error('Failed to get image file list error from storage:', listError);
     return {error: '파일 목록 조회에 실패했습니다.', filePaths: []};
   }
 
-  // 파일 경로 생성
-  const filePaths = files.map(file => `${userId}/${postId}/${file.name}`);
+  // 파일 경로 생성 (Storage path: postId/filename)
+  const filePaths = files.map(file => `${postId}/${file.name}`);
 
   return {error: null, filePaths: filePaths};
 }

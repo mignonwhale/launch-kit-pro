@@ -279,63 +279,6 @@ export function isNodeTypeSelected(
   return false
 }
 
-/**
- * Handles image upload with progress tracking and abort capability
- * @param file The file to upload
- * @param postId The post ID for organizing uploaded images
- * @param onProgress Optional callback for tracking upload progress
- * @param abortSignal Optional AbortSignal for cancelling the upload
- * @returns Promise resolving to the URL of the uploaded image
- */
-export const handleImageUpload = async (
-  file: File,
-  postId: string,
-  onProgress?: (event: { progress: number }) => void,
-  abortSignal?: AbortSignal
-): Promise<string> => {
-  // Validate file
-  if (!file) {
-    throw new Error("No file provided")
-  }
-
-  if (!postId) {
-    throw new Error("No postId provided")
-  }
-
-  if (file.size > MAX_FILE_SIZE) {
-    throw new Error(
-      `File size exceeds maximum allowed (${MAX_FILE_SIZE / (1024 * 1024)}MB)`
-    )
-  }
-
-  try {
-    // Create FormData
-    const formData = new FormData()
-    formData.append('file', file)
-    formData.append('postId', postId)
-
-    // Call Server Action
-    const { uploadImage_old } = await import('@/app/actions/post')
-    const result = await uploadImage_old(formData)
-
-    if (result.error) {
-      throw new Error(result.error)
-    }
-
-    if (!result.url) {
-      throw new Error('URL이 반환되지 않았습니다')
-    }
-
-    // Report completion
-    onProgress?.({ progress: 100 })
-
-    return result.url
-  } catch (error) {
-    console.error('Image upload failed:', error)
-    throw error
-  }
-}
-
 type ProtocolOptions = {
   /**
    * The protocol scheme to be registered.

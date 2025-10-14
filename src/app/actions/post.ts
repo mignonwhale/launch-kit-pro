@@ -119,7 +119,7 @@ const createPostSchema = z.object({
  * - Supabase에 삽입
  * - 성공 시 게시물 목록으로 리다이렉트
  */
-export async function createPostAction(prevState: { error: string | null }, formData: FormData, postId: string, files: File[]) {
+export async function createPostAction(prevState: { error: string | null }, formData: FormData, postId: string) {
   const supabase = await createClient();
 
   // 현재 로그인 사용자 확인
@@ -165,28 +165,41 @@ export async function createPostAction(prevState: { error: string | null }, form
 
 
   // 이미지 처리
-  // 1. HTML에서 이미지 경로 추출
-  const newImages = extractImageUrls(cleanContent);
-  
-  // 2. blob 업로드
-  const uploadedUrls: Record<string, string> = {};
-  for (const file of files) {
-    const {error, url: publicUrl} = await uploadImage(postId, file)
-    if(error) {
-      console.error(error); //  TODO 파일수정때문에 전체 생성이 막히면 안될듯
+  // 1. FormData에서 files와 blobUrls 추출
+  const files = formData.getAll('files') as File[];
+  const blobUrls = formData.getAll('blobUrls') as string[];
+
+  // 2. blob URL -> File 매핑
+  const blobToFile: Map<string, File> = new Map();
+  blobUrls.forEach((blobUrl, index) => {
+    if (files[index]) {
+      blobToFile.set(blobUrl, files[index]);
     }
-    if(publicUrl) {
-      uploadedUrls[file.name] = publicUrl;
+  });
+
+  // 3. blob 업로드 및 blob URL -> public URL 매핑
+  const uploadedUrls: Map<string, string> = new Map();
+  const publicUrlToFile: Map<string, File> = new Map(); // public URL -> File 매핑
+  for (const [blobUrl, file] of blobToFile.entries()) {
+    const {error, url: publicUrl} = await uploadImage(postId, file);
+    if (error) {
+      console.error('Image upload error:', error);
+      // TODO: 파일 업로드 실패 시 전체 생성이 막히면 안될듯
+    }
+    if (publicUrl) {
+      uploadedUrls.set(blobUrl, publicUrl);
+      publicUrlToFile.set(publicUrl, file); // 파일 정보 저장
     }
   }
-  // 3. newContent 내 blob URL을 public URL로 교체
+
+  // 4. content 내 blob URL을 public URL로 교체
   let finalHTML = cleanContent;
-  for (const [fileName, url] of Object.entries(uploadedUrls)) {
-    finalHTML = finalHTML.replace(
-      new RegExp(`blob:[^"']+${fileName}`, 'g'),
-      url
-    );
+  for (const [blobUrl, publicUrl] of uploadedUrls.entries()) {
+    // blob URL은 특수문자를 포함하므로 정규식 이스케이프 필요
+    const escapedBlobUrl = blobUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    finalHTML = finalHTML.replace(new RegExp(escapedBlobUrl, 'g'), publicUrl);
   }
+
 
   // 4.post 테이블 저장
   const insertData: PostInsert = {
@@ -207,15 +220,19 @@ export async function createPostAction(prevState: { error: string | null }, form
   }
 
   // 5. post_images 테이블 저장
-  // 새 이미지 insert = publicUrl/ 삭제된 이미지 delete = deleteUrls
-  // todo url인지 storage path인지 확인할것 - 우선 url
-  if(newImages.length > 0) {
-    const imageRecords = newImages.map((imageUrl) => {
+  // 업로드된 이미지들의 정보 저장
+  if(uploadedUrls.size > 0) {
+    const imageRecords = Array.from(uploadedUrls.values()).map((publicUrl) => {
+      const file = publicUrlToFile.get(publicUrl);
+      // Storage path 추출 (public URL에서)
+      const storagePathMatch = publicUrl.match(/\/post-images\/(.+)$/);
+      const storagePath = storagePathMatch ? storagePathMatch[1] : publicUrl;
+
       return {
         post_id: postId,
-        image_url: imageUrl,
-        file_size: null, // todo 필요?
-        mime_type: null, // todo 필요?
+        image_url: storagePath, // Storage path 저장
+        file_size: file ? file.size : null,
+        mime_type: file ? file.type : null,
       };
     });
     const {error: insertError} = await supabase.from('post_images').insert(imageRecords);
@@ -245,7 +262,7 @@ const updatePostSchema = z.object({
 /**
  * 게시물 수정 Server Action
  */
-export async function updatePostAction(prevState: { error: string | null }, formData: FormData, postId: string , oldContent: string, files:File[]) {
+export async function updatePostAction(prevState: { error: string | null }, formData: FormData, postId: string, oldContent: string) {
   // postId 형식 검증: URL 파라미터에서 직접 오기 때문에, DB 접근 전에 무조건 검증
   const idCheck = z.uuid().safeParse(postId);
   if (!idCheck.success) {
@@ -318,48 +335,68 @@ export async function updatePostAction(prevState: { error: string | null }, form
   }
 
   // 이미지 처리
-  // 1. HTML에서 이미지 경로 추출
-  const oldImages = extractImageUrls(oldContent);
-  const newImages = extractImageUrls(cleanNewContent);
+  // 1. FormData에서 files와 blobUrls 추출
+  const files = formData.getAll('files') as File[];
+  const blobUrls = formData.getAll('blobUrls') as string[];
 
-  // 2. blob URL → 실제 파일 매핑
-  const blobImages = newImages.filter((src) => src.startsWith('blob:'));
-  const deleteUrls = oldImages.filter(
-    (src) => !newImages.includes(src) && src.includes('supabase.co')
-  );
-  // 3️. blob 업로드
-  const uploadedUrls: Record<string, string> = {};
-  const updateUrls: string[] = [];
-  for (const file of files) {
-    const {error, url: publicUrl} = await uploadImage(postId, file)
-    if(error) {
-      console.error(error); //  TODO 파일수정때문에 전체 수정이 막히면 안될듯
+  // 2. blob URL -> File 매핑
+  const blobToFile: Map<string, File> = new Map();
+  blobUrls.forEach((blobUrl, index) => {
+    if (files[index]) {
+      blobToFile.set(blobUrl, files[index]);
     }
-    if(publicUrl) {
-      uploadedUrls[file.name] = publicUrl;
-      updateUrls.push(publicUrl)
+  });
+
+  // 3. blob 업로드 및 blob URL -> public URL 매핑
+  const uploadedUrls: Map<string, string> = new Map();
+  const publicUrlToFile: Map<string, File> = new Map(); // public URL -> File 매핑
+  for (const [blobUrl, file] of blobToFile.entries()) {
+    const {error, url: publicUrl} = await uploadImage(postId, file);
+    if (error) {
+      console.error('Image upload error:', error);
+      // TODO: 파일 업로드 실패 시 전체 수정이 막히면 안될듯
+    }
+    if (publicUrl) {
+      uploadedUrls.set(blobUrl, publicUrl);
+      publicUrlToFile.set(publicUrl, file); // 파일 정보 저장
     }
   }
-  // 4️. newContent 내 blob URL을 public URL로 교체
+
+  // 4. content 내 blob URL을 public URL로 교체
   let finalHTML = cleanNewContent;
-  for (const [fileName, url] of Object.entries(uploadedUrls)) {
-    finalHTML = finalHTML.replace(
-      new RegExp(`blob:[^"']+${fileName}`, 'g'),
-      url
-    );
+  for (const [blobUrl, publicUrl] of uploadedUrls.entries()) {
+    // blob URL은 특수문자를 포함하므로 정규식 이스케이프 필요
+    const escapedBlobUrl = blobUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    finalHTML = finalHTML.replace(new RegExp(escapedBlobUrl, 'g'), publicUrl);
   }
-  // 5️. 삭제 대상 이미지 제거
+
+  // 5. 이전/현재 이미지 비교 (Storage path만)
+  const oldImages = extractImageUrls(oldContent);
+  const finalImages = extractImageUrls(finalHTML);
+
+  const deleteUrls = oldImages.filter((url) => !finalImages.includes(url));
+
+  // 6. 삭제 대상 이미지 제거 (Storage + DB)
   if (deleteUrls.length > 0) {
-    const removePaths = deleteUrls.map((url) =>
-      url.split('/storage/v1/object/public/post_image/')[1]
-    );
-    const {error:deleteError} = await deleteImage(removePaths)
-    if(deleteError) {
-      console.error(deleteError);
+    // Storage에서 삭제
+    const {error: deleteError} = await deleteImage(deleteUrls);
+    if (deleteError) {
+      console.error('Storage delete error:', deleteError);
+    }
+
+    // post_images 테이블에서 삭제
+    const {error: dbDeleteError} = await supabase
+      .from('post_images')
+      .delete()
+      .eq('post_id', postId)
+      .in('image_url', deleteUrls);
+
+    if (dbDeleteError) {
+      console.error('Failed to delete post_images:', dbDeleteError);
     }
   }
-  
-  // 6. post 테이블 업데이트
+
+  // 7. post 테이블 업데이트
   const updateData: PostUpdate = {
     title,
     content: finalHTML,
@@ -375,34 +412,25 @@ export async function updatePostAction(prevState: { error: string | null }, form
     return {error: '게시물 수정에 실패했습니다.'};
   }
 
-  // 7. post_images 테이블 업데이트
-  // 새 이미지 insert = publicUrl/ 삭제된 이미지 delete = deleteUrls
-  // todo url인지 storage path인지 확인할것 - 우선 url
-  // 생성
-   if(updateUrls.length > 0) {
-     const imageRecords = updateUrls.map((imageUrl) => {
-       return {
-         post_id: postId,
-         image_url: imageUrl,
-         file_size: null, // todo 필요?
-         mime_type: null, // todo 필요?
-       };
-     });
-     const {error: insertError} = await supabase.from('post_images').insert(imageRecords);
-     if (insertError) {
-       console.error('Failed to insert post_images:', insertError);
-     }
-   }
-  // 삭제
-  if (deleteUrls.length > 0) {
-    const { error: deleteError } = await supabase
-      .from('post_images')
-      .delete()
-      .eq('post_id', postId)
-      .in('image_url', deleteUrls)
+  // 8. post_images 테이블 업데이트 (새로 추가된 이미지만 INSERT)
+  // 새로 업로드된 이미지만 추가
+  if (uploadedUrls.size > 0) {
+    const imageRecords = Array.from(uploadedUrls.values()).map((publicUrl) => {
+      const file = publicUrlToFile.get(publicUrl);
+      // Storage path 추출 (public URL에서)
+      const storagePathMatch = publicUrl.match(/\/post-images\/(.+)$/);
+      const storagePath = storagePathMatch ? storagePathMatch[1] : publicUrl;
 
-    if(deleteError) {
-      console.error('Failed to delete post_images:', deleteError);
+      return {
+        post_id: postId,
+        image_url: storagePath, // Storage path 저장
+        file_size: file ? file.size : null,
+        mime_type: file ? file.type : null,
+      };
+    });
+    const {error: insertError} = await supabase.from('post_images').insert(imageRecords);
+    if (insertError) {
+      console.error('Failed to insert post_images:', insertError);
     }
   }
 
@@ -478,79 +506,6 @@ export async function deletePost(postId: string) {
 
   revalidatePath('/dashboard/posts');
   redirect('/dashboard/posts');
-}
-
-/**
- * 이미지 업로드 Server Action
- * - Supabase Storage에 업로드
- * - post_images 테이블에 레코드 생성
- * - Public URL 반환
- * - 경로: /{user_id}/{post_id}/{uuid}.{ext}
- */
-export async function uploadImage_old(formData: FormData): Promise<{ url?: string; error?: string }> {
-  const supabase = await createClient();
-
-  // 인증 체크
-  const {
-    data: {user},
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return {error: '로그인이 필요합니다.'};
-  }
-
-  // postId 추출 (필수)
-  const postId = formData.get('postId')?.toString();
-  if (!postId) {
-    return {error: 'postId가 필요합니다.'};
-  }
-
-  // 파일 추출
-  const file = formData.get('file') as File;
-  if (!file) {
-    return {error: '파일이 없습니다.'};
-  }
-
-  // 파일 타입 검증
-  const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
-  if (!validTypes.includes(file.type)) {
-    return {error: '지원하지 않는 파일 형식입니다. (jpg, png, webp, gif만 가능)'};
-  }
-
-  // 파일 크기 검증 (5MB)
-  if (file.size > MAX_FILE_SIZE) {
-    return {error: '파일 크기는 5MB 이하여야 합니다.'};
-  }
-
-  try {
-    // 파일명 생성 (UUID + 원본 확장자)
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${crypto.randomUUID()}.${fileExt}`;
-    const filePath = `${user.id}/${postId}/${fileName}`;
-
-    // Supabase Storage 업로드
-    const {data, error} = await supabase.storage
-      .from('post-images')
-      .upload(filePath, file, {
-        contentType: file.type,
-        upsert: false,
-      });
-
-    if (error) {
-      console.error('Upload error:', error);
-      return {error: '이미지 업로드에 실패했습니다.'};
-    }
-
-    // Public URL 생성
-    const {
-      data: {publicUrl},
-    } = supabase.storage.from('post-images').getPublicUrl(filePath);
-
-    return {url: publicUrl};
-  } catch (error) {
-    console.error('Upload error:', error);
-    return {error: '이미지 업로드 중 오류가 발생했습니다.'};
-  }
 }
 
 /**
@@ -640,7 +595,7 @@ export async function deletePostImages(postId: string) {
   try {
     // 게시물 생성 전 취소 : storage 에만 있는 상태
     // postId 폴더 내 모든 파일 목록 조회
-    const {error: listError, filePaths} = await getImagesPathsByPostId(user.id, postId);
+    const {error: listError, filePaths} = await getImagesPathsByPostId(postId);
     if (listError) {
       return {error: listError};
     }

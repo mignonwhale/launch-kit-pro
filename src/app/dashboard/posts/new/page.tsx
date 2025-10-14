@@ -11,7 +11,7 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from '@/
 import {createPostAction, deletePostImages} from "@/app/actions/post";
 
 import {SubmitButton} from "@/components/auth/submit-button";
-import {extractTextFromHtml} from "@/lib/post-utils";
+import {extractTextFromHtml, extractBlobUrls} from "@/lib/post-utils";
 import {Toast} from "@/components/ui/toast";
 import {useToast} from "@/hooks/use-toast";
 import {useRouter} from "next/navigation";
@@ -27,15 +27,34 @@ export default function NewPostPage() {
   const [isPinned, setIsPinned] = useState(false);  // Checkbox 상태
   const [status, setStatus] = useState<'draft' | 'published' | 'archived'>('draft');
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-  const [files, setFiles] = useState<File[]>([]); // blob 파일
+  const [imageMap, setImageMap] = useState<Map<string, File>>(new Map()); // blob URL -> File 매핑
 
   const createPostwithId = async (prevState: { error: string | null }, formData: FormData) => {
-    return await createPostAction(prevState, formData, postId, files);
+    // Map을 배열로 변환하여 FormData에 추가
+    const blobUrls: string[] = [];
+    const files: File[] = [];
+    imageMap.forEach((file, blobUrl) => {
+      blobUrls.push(blobUrl);
+      files.push(file);
+    });
+
+    // FormData에 추가
+    blobUrls.forEach((url) => formData.append('blobUrls', url));
+    files.forEach((file) => formData.append('files', file));
+
+    return await createPostAction(prevState, formData, postId);
   }
   const [state, formAction] = useActionState(createPostwithId, {error: ''});
 
   const router = useRouter();
   const {toasts, showToast, removeToast} = useToast();
+
+  /**
+   * 이미지 추가 핸들러 (에디터에서 호출)
+   */
+  const handleImageAdd = (file: File, blobUrl: string) => {
+    setImageMap((prev) => new Map(prev).set(blobUrl, file));
+  };
 
   /**
    * 제목 검증
@@ -120,16 +139,29 @@ export default function NewPostPage() {
     if (hasUnsavedChanges) {
       e.preventDefault();
       const confirmed = window.confirm(
-        '작성 중인 내용이 저장되지 않습니다. 정말로 나가시겠습니까?\n(업로드한 이미지도 삭제됩니다)'
+        '작성 중인 내용이 저장되지 않습니다. 정말로 나가시겠습니까?'
       );
 
       if (confirmed) {
-        // 이미지 삭제
-        await deletePostImages(postId);
+        // Blob URL 해제
+        const blobUrls = extractBlobUrls(content);
+        blobUrls.forEach((url) => URL.revokeObjectURL(url));
+
         router.push('/dashboard/posts');
       }
     }
   };
+
+  /**
+   * 컴포넌트 언마운트 시 Blob URL 해제
+   */
+  useEffect(() => {
+    return () => {
+      // 컴포넌트 언마운트 시 모든 Blob URL 해제
+      const blobUrls = extractBlobUrls(content);
+      blobUrls.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [content]);
 
   return (
     <div className="space-y-6">
@@ -212,7 +244,12 @@ export default function NewPostPage() {
             <Label>본문</Label>
           </div>
           <div className="p-6">
-            <SimpleEditor initialContent={content} onChange={setContent} postId={postId}/>
+            <SimpleEditor
+              initialContent={content}
+              onChange={setContent}
+              postId={postId}
+              onImageAdd={handleImageAdd}
+            />
           </div>
         </div>
 
