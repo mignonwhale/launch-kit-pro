@@ -1,38 +1,17 @@
-import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Separator } from '@/components/ui/separator'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { LogoutButton } from '@/components/dashboard/LogoutButton'
-import Link from 'next/link'
-import { KeyRound } from 'lucide-react'
+import {Card, CardContent, CardDescription, CardHeader, CardTitle,} from '@/components/ui/card';
+import {Separator} from '@/components/ui/separator';
+import {Badge} from '@/components/ui/badge';
+import {Button} from '@/components/ui/button';
+import {LogoutButton} from '@/components/dashboard/LogoutButton';
+import {ProfileNameEdit} from '@/components/dashboard/ProfileNameEdit';
+import Link from 'next/link';
+import {KeyRound} from 'lucide-react';
+import {getProfileAction} from "@/app/actions/profile";
+import ProfileAvatar from "@/components/dashboard/ProfileAvatar";
 
 export default async function Settings() {
-  const supabase = await createClient()
-
-  // 사용자 정보 조회
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) {
-    redirect('/login')
-  }
-
-  // 프로필 정보 조회
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('id', user.id)
-    .single()
+  // 프로필 조회
+  const {profile, user}= await getProfileAction();
 
   // 이니셜 생성 (아바타 fallback용)
   const getInitials = (name: string | null, email: string) => {
@@ -58,7 +37,7 @@ export default async function Settings() {
   }
 
   // 소셜 로그인 제공자 확인
-  const provider = user.app_metadata?.provider as string | undefined
+  const provider = user?.app_metadata?.provider as string | undefined
   const isGoogleLinked = provider === 'google'
 
   return (
@@ -77,37 +56,16 @@ export default async function Settings() {
           <CardDescription>회원님의 기본 정보를 확인하세요.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          {/* 아바타 */}
-          <div className="flex items-center gap-4">
-            <Avatar className="size-20">
-              <AvatarImage src={profile?.avatar_url || undefined} />
-              <AvatarFallback className="text-lg">
-                {getInitials(profile?.full_name || null, user.email || '')}
-              </AvatarFallback>
-            </Avatar>
-            <div className="flex-1">
-              <h3 className="text-xl font-semibold">
-                {profile?.full_name || '이름 없음'}
-              </h3>
-              <p className="text-sm text-gray-600">{user.email}</p>
-            </div>
-          </div>
-
+          <ProfileAvatar profile={profile} />
           <Separator />
-
           {/* 정보 리스트 */}
           <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <dt className="text-sm font-medium text-gray-600">이름</dt>
-              <dd className="sm:col-span-2 text-sm text-gray-900">
-                {profile?.full_name || '-'}
-              </dd>
-            </div>
+            <ProfileNameEdit profile={profile} />
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <dt className="text-sm font-medium text-gray-600">이메일</dt>
               <dd className="sm:col-span-2 text-sm text-gray-900">
-                {user.email}
+                {profile.email}
               </dd>
             </div>
 

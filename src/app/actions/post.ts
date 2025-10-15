@@ -14,6 +14,7 @@ type PostInsert = Database['public']['Tables']['posts']['Insert']
 type PostUpdate = Database['public']['Tables']['posts']['Update']
 type PostStatus = Database['public']['Tables']['posts']['Row']['status']
 
+const AVATAR_MAX_FILE_SIZE = 2 * 1024 * 1024;
 
 /**
  * 게시물 목록 조회
@@ -181,7 +182,7 @@ export async function createPostAction(prevState: { error: string | null }, form
   const uploadedUrls: Map<string, string> = new Map();
   const publicUrlToFile: Map<string, File> = new Map(); // public URL -> File 매핑
   for (const [blobUrl, file] of blobToFile.entries()) {
-    const {error, url: publicUrl} = await uploadImage(postId, file);
+    const {error, url: publicUrl} = await uploadImage('post-images', postId, file);
     if (error) {
       console.error('Image upload error:', error);
       // TODO: 파일 업로드 실패 시 전체 생성이 막히면 안될듯
@@ -221,7 +222,7 @@ export async function createPostAction(prevState: { error: string | null }, form
 
   // 5. post_images 테이블 저장
   // 업로드된 이미지들의 정보 저장
-  if(uploadedUrls.size > 0) {
+  if (uploadedUrls.size > 0) {
     const imageRecords = Array.from(uploadedUrls.values()).map((publicUrl) => {
       const file = publicUrlToFile.get(publicUrl);
       // Storage path 추출 (public URL에서)
@@ -262,7 +263,9 @@ const updatePostSchema = z.object({
 /**
  * 게시물 수정 Server Action
  */
-export async function updatePostAction(prevState: { error: string | null }, formData: FormData, postId: string, oldContent: string) {
+export async function updatePostAction(prevState: {
+  error: string | null
+}, formData: FormData, postId: string, oldContent: string) {
   // postId 형식 검증: URL 파라미터에서 직접 오기 때문에, DB 접근 전에 무조건 검증
   const idCheck = z.uuid().safeParse(postId);
   if (!idCheck.success) {
@@ -351,7 +354,7 @@ export async function updatePostAction(prevState: { error: string | null }, form
   const uploadedUrls: Map<string, string> = new Map();
   const publicUrlToFile: Map<string, File> = new Map(); // public URL -> File 매핑
   for (const [blobUrl, file] of blobToFile.entries()) {
-    const {error, url: publicUrl} = await uploadImage(postId, file);
+    const {error, url: publicUrl} = await uploadImage('post_images', postId, file);
     if (error) {
       console.error('Image upload error:', error);
       // TODO: 파일 업로드 실패 시 전체 수정이 막히면 안될듯
@@ -515,12 +518,17 @@ export async function deletePost(postId: string) {
  * - Public URL 반환
  * - 경로: /{post_id}/{uuid}.{ext}
  */
-export async function uploadImage(postId: string, file: File): Promise<{ url?: string; error?: string }> {
+export async function uploadImage(bucket: string, id: string, file: File): Promise<{
+  url?: string;
+  error?: string
+}> {
   const supabase = await createClient();
+  if (!bucket) {
+    return {error: 'bucket명이 필요합니다. '};
+  }
 
-  // postId 추출 (필수)
-  if (!postId) {
-    return {error: 'postId가 필요합니다.'};
+  if (!id) {
+    return {error: 'Id가 필요합니다.'};
   }
 
   // 파일 추출
@@ -534,20 +542,21 @@ export async function uploadImage(postId: string, file: File): Promise<{ url?: s
     return {error: '지원하지 않는 파일 형식입니다. (jpg, png, webp, gif만 가능)'};
   }
 
-  // 파일 크기 검증 (5MB)
-  if (file.size > MAX_FILE_SIZE) {
-    return {error: '파일 크기는 5MB 이하여야 합니다.'};
+  // 파일 크기 검증
+  const maxFileSize = bucket === 'avatars' ? AVATAR_MAX_FILE_SIZE : MAX_FILE_SIZE;
+  if (file.size > maxFileSize) {
+    return {error: `파일 크기는 ${maxFileSize} 이하여야 합니다.`};
   }
 
   try {
     // 파일명 생성 (UUID + 원본 확장자)
     const fileExt = file.name.split('.').pop();
     const fileName = `${crypto.randomUUID()}.${fileExt}`;
-    const filePath = `${postId}/${fileName}`;
+    const filePath = `${id}/${fileName}`;
 
     // Supabase Storage 업로드
     const {error} = await supabase.storage
-      .from('post-images')
+      .from(`${bucket}`)
       .upload(filePath, file, {
         contentType: file.type,
         upsert: false,
@@ -561,7 +570,7 @@ export async function uploadImage(postId: string, file: File): Promise<{ url?: s
     // Public URL 생성
     const {
       data: {publicUrl},
-    } = supabase.storage.from('post-images').getPublicUrl(filePath);
+    } = supabase.storage.from(`${bucket}`).getPublicUrl(filePath);
 
     return {url: publicUrl};
   } catch (error) {
@@ -569,7 +578,6 @@ export async function uploadImage(postId: string, file: File): Promise<{ url?: s
     return {error: '이미지 업로드 중 오류가 발생했습니다.'};
   }
 }
-
 
 
 /**
