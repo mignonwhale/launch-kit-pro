@@ -2,7 +2,6 @@
 
 import {useActionState} from 'react';
 import {Button} from '@/components/ui/button';
-import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
 import type {Database} from '@/lib/database.types';
 import {updateProfileAction} from "@/app/actions/profile";
@@ -10,8 +9,8 @@ import {updateProfileAction} from "@/app/actions/profile";
 type Profile = Database['public']['Tables']['profiles']['Row']
 
 interface EditProfileFormProps {
-  profile: Profile
-  onCancel?: () => void
+  profile: Profile;
+  onCancel?: () => void;
 }
 
 /**
@@ -19,13 +18,13 @@ interface EditProfileFormProps {
  * - 이름 수정
  * - updateProfileAction 연결
  */
-export function EditProfileForm({ profile, onCancel }: EditProfileFormProps) {
+export function EditProfileForm({profile, onCancel}: EditProfileFormProps) {
 
   // Wrapper 함수: formData를 받아서 updateProfileAction 호출
   const updateProfile = async (prevState: { error: string | null }, formData: FormData) => {
     return await updateProfileAction(profile.id, formData);
   };
-  const [state, formAction, isPending] = useActionState(updateProfile, { error: '' })
+  const [state, formAction, isPending] = useActionState(updateProfile, {error: ''});
 
   return (
     <form action={formAction} className="space-y-4 noValidate">
@@ -60,5 +59,5 @@ export function EditProfileForm({ profile, onCancel }: EditProfileFormProps) {
         </Button>
       </div>
     </form>
-  )
+  );
 }

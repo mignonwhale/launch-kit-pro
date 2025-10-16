@@ -16,7 +16,7 @@ export function BottomNav() {
   const pathname = usePathname()
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-gray-200 lg:hidden safe-area-inset-bottom">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-background border-t lg:hidden safe-area-inset-bottom">
       <div className="grid grid-cols-4 h-16">
         {/* 네비게이션 메뉴 */}
         {navigation.map((item) => {
@@ -28,19 +28,19 @@ export function BottomNav() {
               className={cn(
                 'flex flex-col items-center justify-center gap-1 transition-colors',
                 isActive
-                  ? 'text-blue-600'
-                  : 'text-gray-500 hover:text-gray-900 active:text-blue-600'
+                  ? 'text-primary'
+                  : 'text-muted-foreground hover:text-foreground active:text-primary'
               )}
             >
               <item.icon
                 className={cn(
                   'h-6 w-6',
-                  isActive ? 'text-blue-600' : 'text-gray-400'
+                  isActive ? 'text-primary' : 'text-muted-foreground'
                 )}
               />
               <span className={cn(
                 'text-xs font-medium',
-                isActive ? 'text-blue-600' : 'text-gray-600'
+                isActive ? 'text-primary' : 'text-muted-foreground'
               )}>
                 {item.name}
               </span>
@@ -52,10 +52,10 @@ export function BottomNav() {
         <form action={logoutAction} className="contents">
           <button
             type="submit"
-            className="flex flex-col items-center justify-center gap-1 text-gray-500 hover:text-red-600 active:text-red-600 transition-colors"
+            className="flex flex-col items-center justify-center gap-1 text-muted-foreground hover:text-destructive active:text-destructive transition-colors"
           >
-            <LogOut className="h-6 w-6 text-gray-400" />
-            <span className="text-xs font-medium text-gray-600">로그아웃</span>
+            <LogOut className="h-6 w-6 text-muted-foreground" />
+            <span className="text-xs font-medium text-muted-foreground">로그아웃</span>
           </button>
         </form>
       </div>

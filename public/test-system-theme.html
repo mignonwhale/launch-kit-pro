@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>시스템 다크모드 테스트</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: 2rem;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .status {
+      padding: 1rem;
+      margin: 1rem 0;
+      border-radius: 8px;
+      background: #f0f0f0;
+      border: 2px solid #ddd;
+    }
+
+    .dark-mode .status {
+      background: #333;
+      border-color: #555;
+      color: white;
+    }
+
+    button {
+      padding: 0.5rem 1rem;
+      margin: 0.5rem;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    code {
+      background: #eee;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-family: 'Courier New', monospace;
+    }
+
+    .dark-mode code {
+      background: #444;
+      color: #fff;
+    }
+
+    h1 {
+      color: #333;
+    }
+
+    .dark-mode h1 {
+      color: #fff;
+    }
+
+    .log {
+      background: #fff;
+      border: 1px solid #ddd;
+      padding: 1rem;
+      margin-top: 1rem;
+      border-radius: 4px;
+      max-height: 300px;
+      overflow-y: auto;
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+    }
+
+    .dark-mode .log {
+      background: #222;
+      border-color: #555;
+      color: #0f0;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      body {
+        background: #1a1a1a;
+        color: white;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>🔍 시스템 다크모드 실시간 감지 테스트</h1>
+
+  <div class="status">
+    <h2>현재 상태</h2>
+    <p><strong>시스템 다크모드:</strong> <span id="system-theme">확인 중...</span></p>
+    <p><strong>마지막 변경:</strong> <span id="last-change">없음</span></p>
+    <p><strong>변경 횟수:</strong> <span id="change-count">0</span></p>
+  </div>
+
+  <div class="status">
+    <h2>테스트 방법</h2>
+    <ol>
+      <li><strong>Windows 설정 열기:</strong> <code>Win + I</code></li>
+      <li><strong>개인 설정 → 색</strong> 메뉴로 이동</li>
+      <li><strong>"앱 모드 선택"</strong>을 <strong>밝게 ↔ 어둡게</strong> 전환</li>
+      <li><strong>이 페이지를 보면서</strong> 아래 로그에 변경사항이 즉시 나타나는지 확인</li>
+    </ol>
+  </div>
+
+  <div class="status">
+    <h2>예상 결과</h2>
+    <ul>
+      <li>✅ <strong>정상:</strong> Windows 설정 변경 후 1-2초 이내에 로그 출력</li>
+      <li>❌ <strong>비정상:</strong> 브라우저 새로고침해야만 변경 감지</li>
+    </ul>
+  </div>
+
+  <button onclick="testNow()">🔄 현재 상태 다시 확인</button>
+  <button onclick="clearLog()">🗑️ 로그 지우기</button>
+
+  <div class="log" id="log"></div>
+
+  <script>
+    const logEl = document.getElementById('log');
+    const systemThemeEl = document.getElementById('system-theme');
+    const lastChangeEl = document.getElementById('last-change');
+    const changeCountEl = document.getElementById('change-count');
+    let changeCount = 0;
+
+    function log(message) {
+      const now = new Date().toLocaleTimeString('ko-KR');
+      const line = `[${now}] ${message}\n`;
+      logEl.textContent = line + logEl.textContent;
+    }
+
+    function updateStatus(isDark) {
+      systemThemeEl.textContent = isDark ? '🌙 다크 모드' : '☀️ 라이트 모드';
+      systemThemeEl.style.color = isDark ? '#ffa500' : '#4a90e2';
+
+      if (isDark) {
+        document.body.classList.add('dark-mode');
+      } else {
+        document.body.classList.remove('dark-mode');
+      }
+    }
+
+    function testNow() {
+      const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      log(`수동 확인: ${isDark ? '다크 모드' : '라이트 모드'}`);
+      updateStatus(isDark);
+    }
+
+    function clearLog() {
+      logEl.textContent = '';
+      log('로그를 지웠습니다.');
+    }
+
+    // 초기 상태 확인
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const initialDark = mediaQuery.matches;
+
+    log(`페이지 로드됨`);
+    log(`초기 시스템 테마: ${initialDark ? '다크 모드' : '라이트 모드'}`);
+    updateStatus(initialDark);
+
+    // 실시간 감지 리스너 등록
+    mediaQuery.addEventListener('change', (e) => {
+      changeCount++;
+      changeCountEl.textContent = changeCount;
+
+      const now = new Date().toLocaleTimeString('ko-KR');
+      lastChangeEl.textContent = now;
+
+      const isDark = e.matches;
+      log(`🎉 시스템 테마 변경 감지! → ${isDark ? '다크 모드' : '라이트 모드'}`);
+      updateStatus(isDark);
+    });
+
+    log('✅ 실시간 감지 리스너 등록 완료');
+    log('📢 이제 Windows 설정에서 테마를 변경해보세요!');
+  </script>
+</body>
+</html>

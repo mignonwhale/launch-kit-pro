@@ -16,8 +16,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
       {/* 메인 컨텐츠 */}
       <div className="lg:pl-64">
-        {/*<Header />*/}
-
+        <div className="lg:hidden">
+          <Header />
+        </div>
         <main className="py-10 pb-24 lg:pb-10">
           <div className="px-4 sm:px-6 lg:px-8">{children}</div>
         </main>
