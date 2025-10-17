@@ -21,7 +21,7 @@ interface PostPageProps {
   async function handleDelete(formData: FormData) {
     'use server';
     if(formData) {
-      const postId = formData.get('id')?.toString() || ''
+      const postId = formData.get('postId')?.toString() || ''
       await deletePost(postId);
     }
   }
