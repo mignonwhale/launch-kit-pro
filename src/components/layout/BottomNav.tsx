@@ -5,7 +5,7 @@ import {usePathname} from 'next/navigation';
 import {cn} from '@/lib/utils';
 import {FileText, Home, LogOut, Settings} from 'lucide-react';
 import {logoutAction} from '@/app/actions/auth';
-import {useActionState} from "react";
+import {useActionState} from 'react';
 
 const navigation = [
   {name: '대시보드', href: '/dashboard', icon: Home},
@@ -16,6 +16,7 @@ const navigation = [
 export function BottomNav() {
   const pathname = usePathname();
   const [state, formAction] = useActionState(logoutAction, {error: ''});
+  void state; // 명시적으로 사용하지 않음을 표시
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 bg-background border-t lg:hidden safe-area-inset-bottom">

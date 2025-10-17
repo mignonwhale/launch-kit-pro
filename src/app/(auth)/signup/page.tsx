@@ -5,7 +5,7 @@ import {loginForSocialAction, signupAction} from "@/app/actions/auth";
 import {Label} from "@/components/ui/label";
 import {Input} from "@/components/ui/input";
 import Link from "next/link";
-import {SubmitButton} from "@/components/auth/submit-button";
+import {SubmitButton} from "@/components/auth/SubmitButton";
 import {Button} from "@/components/ui/button";
 
 /**

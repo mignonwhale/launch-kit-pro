@@ -2,8 +2,6 @@ import Link from 'next/link';
 import {ArrowLeft, Pencil} from 'lucide-react';
 import {Button} from "@/components/ui/button";
 import {deletePost, getPost} from "@/app/actions/post";
-import {redirect} from "next/navigation";
-import {revalidatePath} from "next/cache";
 
 interface PostPageProps {
   params: {
@@ -15,17 +13,18 @@ interface PostPageProps {
   const { id } = await params;
   const {post, isAuthor} = await getPost(id);
 
+    /**
+     * form action(클라이언트)으로 넘겨지기 때문에 서버액션을 명시해줘야 함.
+     * handleDelete = server action
+     * @param formData
+     */
   async function handleDelete(formData: FormData) {
     'use server';
-    // todo 분기 체크
     if(formData) {
       const postId = formData.get('id')?.toString() || ''
       await deletePost(postId);
-      revalidatePath('/dashboard/posts');
-      redirect('/dashboard/posts');
     }
   }
-
 
   return (
     <div className="min-h-screen bg-background">
@@ -51,7 +50,7 @@ interface PostPageProps {
                 </Link>
                 {/*<Button onClick={() => deletePost(id)}>삭제</Button>*/}
                 <form action={handleDelete}>
-                  <input type="hidden" name="id" value={id} />
+                  <input type="hidden" name="postId" value={id} />
                   <Button>삭제</Button>
                 </form>
               </div>

@@ -19,10 +19,8 @@ import {
 } from '@/lib/post-server-utils';
 import {MAX_FILE_SIZE} from "@/lib/tiptap-utils";
 
-type Post = Database['public']['Tables']['posts']['Row']
 type PostInsert = Database['public']['Tables']['posts']['Insert']
 type PostUpdate = Database['public']['Tables']['posts']['Update']
-type PostStatus = Database['public']['Tables']['posts']['Row']['status']
 
 const AVATAR_MAX_FILE_SIZE = 2 * 1024 * 1024;
 
@@ -420,6 +418,7 @@ export async function updatePostAction(prevState: {
  * 게시물 삭제 Server Action
  */
 export async function deletePost(postId: string) {
+
   // postId 형식 검증: URL 파라미터에서 직접 오기 때문에, DB 접근 전에 무조건 검증
   const idCheck = z.uuid().safeParse(postId);
   if (!idCheck.success) {

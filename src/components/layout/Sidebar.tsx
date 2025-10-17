@@ -33,6 +33,7 @@ interface SidebarProps {
 export function Sidebar({ sidebarOpen, setSidebarOpen }: SidebarProps) {
   const pathname = usePathname()
   const [state, formAction] = useActionState(logoutAction, { error: '' })
+  void state;
 
   // 사이드바 내용 컴포넌트 (데스크톱/모바일 공통)
   const SidebarContent = ({ isMobile = false }: { isMobile?: boolean }) => (

@@ -34,14 +34,15 @@ export function Toast({
 
     // 자동 닫기 타이머
     const closeTimer = setTimeout(() => {
-      handleClose();
+      setIsVisible(false);
+      setTimeout(onClose, 400); // 애니메이션 후 제거
     }, duration);
 
     return () => {
       clearTimeout(showTimer);
       clearTimeout(closeTimer);
     };
-  }, [duration]);
+  }, [duration, onClose]);
 
   const handleClose = () => {
     setIsVisible(false);

@@ -8,9 +8,9 @@ import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from '@/components/ui/select';
-import {createPostAction, deletePostImages} from "@/app/actions/post";
+import {createPostAction} from "@/app/actions/post";
 
-import {SubmitButton} from "@/components/auth/submit-button";
+import {SubmitButton} from "@/components/auth/SubmitButton";
 import {extractTextFromHtml, extractBlobUrls} from "@/lib/post-utils";
 import {Toast} from "@/components/ui/toast";
 import {useToast} from "@/hooks/use-toast";
@@ -245,7 +245,6 @@ export default function NewPostPage() {
             <SimpleEditor
               initialContent={content}
               onChange={setContent}
-              postId={postId}
               onImageAdd={handleImageAdd}
             />
           </div>

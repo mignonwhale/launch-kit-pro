@@ -266,7 +266,6 @@ export default function EditPostForm({post}: EditPostFormProps) {
             <SimpleEditor
               initialContent={content}
               onChange={setContent}
-              postId={post.id}
               onImageAdd={handleImageAdd}
             />
           </div>

@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label"
 import { loginAction, loginForSocialAction } from "@/app/actions/auth"
 import { useActionState } from "react"
 import Link from "next/link"
-import { SubmitButton } from "@/components/auth/submit-button"
+import { SubmitButton } from "@/components/auth/SubmitButton"
 
 /**
  * 서버 액션 초기 상태

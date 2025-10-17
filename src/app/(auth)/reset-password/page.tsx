@@ -7,13 +7,14 @@ import {useActionState, useEffect, useState} from "react";
 import {requestPasswordResetAction, updatePasswordAction} from "@/app/actions/auth";
 import Link from "next/link";
 import {createClient} from "@/lib/supabase/client";
-import {SubmitButton} from "@/components/auth/submit-button";
+import {SubmitButton} from "@/components/auth/SubmitButton";
+import {Session} from "@supabase/auth-js";
 
 const initialRequestState = { error: '', success: false }
 const initialUpdateState = { error: '' }
 
 export default function ResetPasswordPage() {
-  const [session, setSession] = useState<any>(null)
+  const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
 
   // 이메일 입력 폼

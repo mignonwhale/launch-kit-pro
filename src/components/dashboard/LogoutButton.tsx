@@ -4,6 +4,7 @@ import { useFormStatus } from 'react-dom'
 import { Button } from '@/components/ui/button'
 import { logoutAction } from '@/app/actions/auth'
 import { LogOut } from 'lucide-react'
+import {useActionState} from "react";
 
 /**
  * 로그아웃 버튼 클라이언트 컴포넌트
@@ -12,7 +13,6 @@ import { LogOut } from 'lucide-react'
  */
 function SubmitButton() {
   const { pending } = useFormStatus()
-
   return (
     <Button
       type="submit"
@@ -27,8 +27,11 @@ function SubmitButton() {
 }
 
 export function LogoutButton() {
+  const [state, formAction] = useActionState(logoutAction, {error: ''});
+  void state; // 명시적으로 사용하지 않음을 표시
+
   return (
-    <form action={logoutAction}>
+    <form action={formAction}>
       <SubmitButton />
     </form>
   )

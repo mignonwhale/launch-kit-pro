@@ -13,19 +13,6 @@ export default async function Settings() {
   // 프로필 조회
   const {profile, user}= await getProfileAction();
 
-  // 이니셜 생성 (아바타 fallback용)
-  const getInitials = (name: string | null, email: string) => {
-    if (name) {
-      return name
-        .split(' ')
-        .map((n) => n[0])
-        .join('')
-        .toUpperCase()
-        .slice(0, 2)
-    }
-    return email[0].toUpperCase()
-  }
-
   // 가입일 포맷팅
   const formatDate = (dateString: string) => {
     const date = new Date(dateString)

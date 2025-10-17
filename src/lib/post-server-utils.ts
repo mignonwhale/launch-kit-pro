@@ -53,7 +53,7 @@ export function generateSlug(title: string): string {
 export async function deleteImage(bucket: string, imagePaths: string[]) {
   const supabase = await createClient();
 
-  const {data, error: deleteError} = await supabase.storage
+  const {error: deleteError} = await supabase.storage
     .from(bucket)
     .remove(imagePaths);
 
