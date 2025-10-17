@@ -185,15 +185,15 @@ export default function NewPostPage() {
             </Button>
           </Link>
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">새 게시물 작성</h1>
-            <p className="text-gray-600 mt-1">Tiptap 에디터로 리치 콘텐츠를 작성하세요</p>
+            <h1 className="text-3xl font-bold text-foreground">새 게시물 작성</h1>
+            <p className="text-muted-foreground mt-1">Tiptap 에디터로 리치 콘텐츠를 작성하세요</p>
           </div>
         </div>
       </div>
 
       <form action={formAction} onSubmit={handleSubmit} noValidate className="space-y-6">
         {/* 제목 및 상태 */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6 space-y-4">
+        <div className="bg-card rounded-lg border p-6 space-y-4">
           <div className="space-y-2">
             <Label htmlFor="title">제목</Label>
             <Input
@@ -219,7 +219,7 @@ export default function NewPostPage() {
                 <SelectItem value="archived">보관</SelectItem>
               </SelectContent>
             </Select>
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-muted-foreground">
               {status === 'draft' && '작성 중인 게시물입니다'}
               {status === 'published' && '공개된 게시물입니다'}
               {status === 'archived' && '보관된 게시물입니다'}
@@ -239,8 +239,8 @@ export default function NewPostPage() {
         <input type="hidden" name="content" value={content}/>
         <input type="hidden" name="postId" value={postId}/>
         <input type="hidden" name="isPinned" value={isPinned ? 'true' : 'false'}/>
-        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-          <div className="border-b border-gray-200 px-6 py-3 bg-gray-50">
+        <div className="bg-card rounded-lg border overflow-hidden">
+          <div className="border-b px-6 py-3 bg-muted">
             <Label>본문</Label>
           </div>
           <div className="p-6">

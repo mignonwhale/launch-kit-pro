@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import { Home, FileText, Settings, LogOut } from 'lucide-react'
 import { logoutAction } from '@/app/actions/auth'
 import { ThemeToggle } from './ThemeToggle'
+import {useActionState} from "react";
 
 const navigation = [
   { name: '대시보드', href: '/dashboard', icon: Home },
@@ -15,6 +16,7 @@ const navigation = [
 
 export function Sidebar() {
   const pathname = usePathname()
+  const [state, formAction] = useActionState(logoutAction, { error: '' })
 
   return (
     <aside className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col">
@@ -62,7 +64,7 @@ export function Sidebar() {
 
             {/* 로그아웃 */}
             <li className="mt-auto">
-              <form action={logoutAction}>
+              <form action={formAction}>
                 <button
                   type="submit"
                   className="group -mx-2 flex w-full gap-x-3 rounded-md p-3 text-sm font-semibold leading-6 text-muted-foreground hover:bg-accent/50 hover:text-foreground transition-colors"

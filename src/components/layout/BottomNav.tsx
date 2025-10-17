@@ -1,26 +1,28 @@
-'use client'
+'use client';
 
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-import { cn } from '@/lib/utils'
-import { Home, FileText, Settings, LogOut } from 'lucide-react'
-import { logoutAction } from '@/app/actions/auth'
+import Link from 'next/link';
+import {usePathname} from 'next/navigation';
+import {cn} from '@/lib/utils';
+import {FileText, Home, LogOut, Settings} from 'lucide-react';
+import {logoutAction} from '@/app/actions/auth';
+import {useActionState} from "react";
 
 const navigation = [
-  { name: '대시보드', href: '/dashboard', icon: Home },
-  { name: '게시물', href: '/dashboard/posts', icon: FileText },
-  { name: '설정', href: '/dashboard/settings', icon: Settings },
-]
+  {name: '대시보드', href: '/dashboard', icon: Home},
+  {name: '게시물', href: '/dashboard/posts', icon: FileText},
+  {name: '설정', href: '/dashboard/settings', icon: Settings},
+];
 
 export function BottomNav() {
-  const pathname = usePathname()
+  const pathname = usePathname();
+  const [state, formAction] = useActionState(logoutAction, {error: ''});
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 bg-background border-t lg:hidden safe-area-inset-bottom">
       <div className="grid grid-cols-4 h-16">
         {/* 네비게이션 메뉴 */}
         {navigation.map((item) => {
-          const isActive = pathname === item.href || pathname?.startsWith(item.href + '/')
+          const isActive = pathname === item.href || pathname?.startsWith(item.href + '/');
           return (
             <Link
               key={item.name}
@@ -45,20 +47,20 @@ export function BottomNav() {
                 {item.name}
               </span>
             </Link>
-          )
+          );
         })}
 
         {/* 로그아웃 버튼 */}
-        <form action={logoutAction} className="contents">
+        <form action={formAction} className="contents">
           <button
             type="submit"
             className="flex flex-col items-center justify-center gap-1 text-muted-foreground hover:text-destructive active:text-destructive transition-colors"
           >
-            <LogOut className="h-6 w-6 text-muted-foreground" />
+            <LogOut className="h-6 w-6 text-muted-foreground"/>
             <span className="text-xs font-medium text-muted-foreground">로그아웃</span>
           </button>
         </form>
       </div>
     </nav>
-  )
+  );
 }

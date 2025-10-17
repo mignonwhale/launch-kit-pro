@@ -37,14 +37,14 @@ export default async function Settings() {
   }
 
   // 소셜 로그인 제공자 확인
-  const provider = user?.app_metadata?.provider as string | undefined
-  const isGoogleLinked = provider === 'google'
+  const providers = user?.app_metadata?.providers as string[] | undefined
+  const isGoogleLinked = providers?.includes('google')
 
   return (
     <div className="space-y-6 max-w-4xl">
       <div>
-        <h1 className="text-3xl font-bold text-gray-900">설정</h1>
-        <p className="text-gray-600 mt-2">
+        <h1 className="text-3xl font-bold text-foreground">설정</h1>
+        <p className="text-muted-foreground mt-2">
           프로필 정보 및 계정 설정을 관리합니다.
         </p>
       </div>
@@ -63,15 +63,15 @@ export default async function Settings() {
             <ProfileNameEdit profile={profile} />
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <dt className="text-sm font-medium text-gray-600">이메일</dt>
-              <dd className="sm:col-span-2 text-sm text-gray-900">
+              <dt className="text-sm font-medium text-muted-foreground">이메일</dt>
+              <dd className="sm:col-span-2 text-sm text-foreground">
                 {profile.email}
               </dd>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <dt className="text-sm font-medium text-gray-600">가입일</dt>
-              <dd className="sm:col-span-2 text-sm text-gray-900">
+              <dt className="text-sm font-medium text-muted-foreground">가입일</dt>
+              <dd className="sm:col-span-2 text-sm text-foreground">
                 {profile?.created_at
                   ? formatDate(profile.created_at)
                   : '-'}
@@ -79,7 +79,7 @@ export default async function Settings() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <dt className="text-sm font-medium text-gray-600">계정 연동</dt>
+              <dt className="text-sm font-medium text-muted-foreground">계정 연동</dt>
               <dd className="sm:col-span-2">
                 {isGoogleLinked ? (
                   <Badge variant="secondary" className="gap-1.5">
@@ -125,7 +125,7 @@ export default async function Settings() {
           <div className="flex items-center justify-between p-4 border rounded-lg">
             <div>
               <h4 className="font-medium">비밀번호 변경</h4>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-muted-foreground">
                 계정의 비밀번호를 변경합니다.
               </p>
             </div>
@@ -143,7 +143,7 @@ export default async function Settings() {
           <div className="flex items-center justify-between">
             <div>
               <h4 className="font-medium">로그아웃</h4>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-muted-foreground">
                 현재 세션에서 로그아웃합니다.
               </p>
             </div>

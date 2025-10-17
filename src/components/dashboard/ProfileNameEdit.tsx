@@ -35,8 +35,8 @@ export function ProfileNameEdit({profile}: ProfileNameEditProps) {
   // 기본 표시 모드
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-      <dt className="text-sm font-medium text-gray-600">이름</dt>
-      <dd className="sm:col-span-2 text-sm text-gray-900 flex items-center gap-2">
+      <dt className="text-sm font-medium text-muted-foreground">이름</dt>
+      <dd className="sm:col-span-2 text-sm text-foreground flex items-center gap-2">
         {profile?.full_name || '-'}
         <Button
           variant="ghost"

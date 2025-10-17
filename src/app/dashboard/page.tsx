@@ -22,10 +22,10 @@ export default async function Dashboard() {
     <div className="space-y-8">
       {/* 환영 섹션 */}
       <div>
-        <h1 className="text-3xl font-bold text-gray-900">
+        <h1 className="text-3xl font-bold text-foreground">
           안녕하세요, {user?.email?.split('@')[0]}님!
         </h1>
-        <p className="text-gray-600 mt-2">
+        <p className="text-muted-foreground mt-2">
           {new Date().toLocaleDateString('ko-KR', {
             year: 'numeric',
             month: 'long',
@@ -72,7 +72,7 @@ export default async function Dashboard() {
             title="임시저장"
             value={stats.draft}
             icon={FileEdit}
-            colorClass="text-gray-600"
+            colorClass="text-muted-foreground"
             description="작성 중인 게시물"
           />
           <StatsCard

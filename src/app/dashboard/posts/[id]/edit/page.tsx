@@ -20,7 +20,7 @@ export default async function EditPostPage({params}: { params: { id: string } })
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
           <h2 className="text-2xl font-bold text-red-600 mb-2">404</h2>
-          <p className="text-gray-600">게시물을 찾을 수 없습니다.</p>
+          <p className="text-muted-foreground">게시물을 찾을 수 없습니다.</p>
           <Link href="/dashboard/posts">
             <Button className="mt-4">목록으로 돌아가기</Button>
           </Link>
@@ -34,7 +34,7 @@ export default async function EditPostPage({params}: { params: { id: string } })
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
           <h2 className="text-2xl font-bold text-red-600 mb-2">403</h2>
-          <p className="text-gray-600">게시물을 수정할 권한이 없습니다.</p>
+          <p className="text-muted-foreground">게시물을 수정할 권한이 없습니다.</p>
           <Link href="/dashboard/posts">
             <Button className="mt-4">목록으로 돌아가기</Button>
           </Link>

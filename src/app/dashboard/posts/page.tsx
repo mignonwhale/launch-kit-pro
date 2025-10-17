@@ -5,28 +5,27 @@ import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from '@/
 import {getPosts} from '@/app/actions/post';
 import type {Database} from '@/lib/database.types';
 
-// PostStatus 타입 추출
-type PostStatus = Database['public']['Tables']['posts']['Row']['status']
+type Post = Database['public']['Tables']['posts']['Row']
 
 // Record를 사용하여 타입 안전성 보장
-const statusConfig: Record<PostStatus, { label: string; color: string }> = {
-  draft: { label: '임시저장', color: 'bg-gray-100 text-gray-700' },
-  published: { label: '발행됨', color: 'bg-green-100 text-green-700' },
-  archived: { label: '보관됨', color: 'bg-orange-100 text-orange-700' },
+const statusConfig = {
+  draft: { label: '임시저장', color: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300' },
+  published: { label: '발행됨', color: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' },
+  archived: { label: '보관됨', color: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400' },
 } as const
 
 export default async function PostsPage() {
 
   // 게시물 조회
-  const { posts } = await getPosts()
+  const { posts }: {posts: Post[]} = await getPosts()
 
   return (
     <div className="space-y-6">
       {/* 헤더 */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">게시물</h1>
-          <p className="text-gray-600 mt-1">
+          <h1 className="text-3xl font-bold text-foreground">게시물</h1>
+          <p className="text-muted-foreground mt-1">
             전체 {posts.length}개의 게시물
           </p>
         </div>
@@ -40,18 +39,18 @@ export default async function PostsPage() {
 
       {/* 게시물 목록 */}
       {posts.length === 0 ? (
-        <div className="bg-white rounded-lg border border-gray-200 p-12 text-center">
-          <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">
+        <div className="bg-card rounded-lg border p-12 text-center">
+          <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-foreground mb-2">
             게시물이 없습니다
           </h3>
-          <p className="text-gray-600 mb-6">첫 게시물을 작성해보세요!</p>
+          <p className="text-muted-foreground mb-6">첫 게시물을 작성해보세요!</p>
           <Link href="/dashboard/posts/new">
             <Button>새 게시물 작성</Button>
           </Link>
         </div>
       ) : (
-        <div className="bg-white rounded-lg border border-gray-200">
+        <div className="bg-card rounded-lg border">
           <Table>
             <TableHeader>
               <TableRow>
@@ -63,16 +62,16 @@ export default async function PostsPage() {
             </TableHeader>
             <TableBody>
               {posts.map((post) => (
-                <TableRow key={post.id} className="hover:bg-gray-50">
+                <TableRow key={post.id} className="hover:bg-accent/50">
                   <TableCell>
                     <Link
                       href={`/dashboard/posts/${post.id}`}
-                      className="font-medium text-gray-900 hover:text-blue-600 line-clamp-1"
+                      className="font-medium text-foreground hover:text-primary line-clamp-1"
                     >
                       {post.title}
                     </Link>
                     {post.excerpt && (
-                      <p className="text-sm text-gray-500 line-clamp-1 mt-1">
+                      <p className="text-sm text-muted-foreground line-clamp-1 mt-1">
                         {post.excerpt}
                       </p>
                     )}
@@ -86,7 +85,7 @@ export default async function PostsPage() {
                       {statusConfig[post.status].label}
                     </span>
                   </TableCell>
-                  <TableCell className="text-sm text-gray-500">
+                  <TableCell className="text-sm text-muted-foreground">
                     {new Date(post.created_at).toLocaleDateString('ko-KR', {
                       year: 'numeric',
                       month: 'short',
