@@ -3,7 +3,7 @@
 import {createClient} from "@/lib/supabase/server";
 import {redirect} from "next/navigation";
 import {uploadImage} from "@/app/actions/post";
-import {deleteImage} from "@/lib/post-server-utils";
+import {deleteImage, extractPathFromUrl} from "@/lib/post-server-utils";
 import {revalidatePath} from "next/cache";
 import {z} from 'zod';
 
@@ -58,9 +58,11 @@ export async function uploadAvatarAction(profileId: string, file: File) {
 
   // 기존 아바타 조회
   const {data} = await supabase.from('profiles').select('avatar_url').eq('id', profileId).single()
-  if(data?.avatar_url) {
+  const avartarUrls: string[] = [data?.avatar_url] ;
+  if(avartarUrls && avartarUrls.length > 0) {
+    const deleteImagePath = extractPathFromUrl(AVATAR_BUCKET, avartarUrls)
     // storage 기존 아바타 삭제
-    await deleteImage(data?.avatar_url)
+    await deleteImage(AVATAR_BUCKET, deleteImagePath)
   }
 
   // 신규 아바타이미지 storage 업로드

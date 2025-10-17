@@ -1,5 +1,6 @@
-import { randomUUID } from 'crypto'
+import {randomUUID} from 'crypto';
 import {createClient} from "@/lib/supabase/server";
+import sanitizeHtml from "sanitize-html";
 
 /**
  * 서버 전용 유틸리티
@@ -56,8 +57,6 @@ export async function deleteImage(bucket: string, imagePaths: string[]) {
     .from(bucket)
     .remove(imagePaths);
 
-  console.log("### deleted data:", data); // XXX test code
-
   if (deleteError) {
     console.error('Failed to delete images from storage:', deleteError);
     return {error: '이미지 삭제에 실패했습니다.'};
@@ -85,4 +84,48 @@ export async function getImagesPathsByPostId(postId: string) {
   const filePaths = files.map(file => `${postId}/${file.name}`);
 
   return {error: null, filePaths: filePaths};
+}
+
+/**
+ * HTML에서 순수 텍스트 추출 후 excerpt 생성
+ * @param html - HTML 콘텐츠
+ * @param maxLength - 최대 길이 (기본값: 150)
+ *
+ */
+export function generateExcerpt(html: string, maxLength: number = 150): string {
+  // HTML 태그 모두 제거하고 순수 텍스트만 추출
+  const plainText = sanitizeHtml(html, {
+    allowedTags: [],
+    allowedAttributes: {},
+  });
+
+  // 연속된 공백을 하나로 정리하고 trim
+  const cleaned = plainText.replace(/\s+/g, ' ').trim();
+
+  if (cleaned.length <= maxLength) {
+    return cleaned;
+  }
+
+  // 최대 길이만큼 자르고 ... 추가
+  return cleaned.substring(0, maxLength).trim() + '...';
+}
+
+/**
+ * url에서 storage path 추출
+ *
+ * @param {string} bucket - The storage bucket name to match in the URLs.
+ * @param {string[]} urls - An array of URLs where storage paths need to be extracted.
+ * @return {string[]} An array of extracted storage paths from the provided URLs.
+ */
+export function extractPathFromUrl(bucket: string, urls: string[]): string[] {
+  // Supabase Storage URL 형식: https://<project-ref>.supabase.co/storage/v1/object/public/<bucket>/<path>
+  const storagePaths: string[] = [];
+  urls.map((url) => {
+      const storagePath = url.match(new RegExp(`/${bucket}/(.+)$`));
+      if (storagePath != null) {
+        storagePaths.push(storagePath[1]);
+      }
+    }
+  );
+  return storagePaths;
 }

@@ -7,12 +7,16 @@ import {z} from 'zod';
 import type {Database} from '@/lib/database.types';
 import {
   extractImageUrls,
-  extractPathFromUrl,
   extractTextFromHtml,
-  generateExcerpt,
   sanitizeContent
 } from '@/lib/post-utils';
-import {deleteImage, generateSlug, getImagesPathsByPostId} from '@/lib/post-server-utils';
+import {
+  deleteImage,
+  extractPathFromUrl,
+  generateExcerpt,
+  generateSlug,
+  getImagesPathsByPostId
+} from '@/lib/post-server-utils';
 import {MAX_FILE_SIZE} from "@/lib/tiptap-utils";
 
 type Post = Database['public']['Tables']['posts']['Row']

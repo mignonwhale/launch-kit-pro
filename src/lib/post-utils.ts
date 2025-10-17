@@ -1,4 +1,4 @@
-import sanitizeHtml from 'sanitize-html'
+import sanitizeHtml from 'sanitize-html';
 
 /**
  * 공통 유틸리티 (클라이언트/서버 공용)
@@ -46,31 +46,6 @@ export function sanitizeContent(html: string): string {
 }
 
 /**
- * HTML에서 순수 텍스트 추출 후 excerpt 생성
- * @param html - HTML 콘텐츠
- * @param maxLength - 최대 길이 (기본값: 150)
- *
- * ✅ 클라이언트/서버 공용 가능
- */
-export function generateExcerpt(html: string, maxLength: number = 150): string {
-  // HTML 태그 모두 제거하고 순수 텍스트만 추출
-  const plainText = sanitizeHtml(html, {
-    allowedTags: [],
-    allowedAttributes: {},
-  })
-
-  // 연속된 공백을 하나로 정리하고 trim
-  const cleaned = plainText.replace(/\s+/g, ' ').trim()
-
-  if (cleaned.length <= maxLength) {
-    return cleaned
-  }
-
-  // 최대 길이만큼 자르고 ... 추가
-  return cleaned.substring(0, maxLength).trim() + '...'
-}
-
-/**
  * HTML에서 순수 텍스트만 추출 (태그 제거)
  * 검증 로직에서 콘텐츠 길이 확인용
  *
@@ -109,26 +84,6 @@ export function extractImageUrls(html: string): string[] {
     }
   }
   return urls
-}
-
-/**
- * url에서 storage path 추출
- *
- * @param {string} bucket - The storage bucket name to match in the URLs.
- * @param {string[]} urls - An array of URLs where storage paths need to be extracted.
- * @return {string[]} An array of extracted storage paths from the provided URLs.
- */
-export function extractPathFromUrl(bucket: string, urls: string[]): string[] {
-  // Supabase Storage URL 형식: https://<project-ref>.supabase.co/storage/v1/object/public/<bucket>/<path>
-  const storagePaths: string[] = [];
-  urls.map((url) => {
-      const storagePath = url.match(new RegExp(`/${bucket}/(.+)$`));
-      if (storagePath != null) {
-        storagePaths.push(storagePath[1]);
-      }
-    }
-  );
-  return storagePaths;
 }
 
 /**
