@@ -100,23 +100,35 @@ export function extractImageUrls(html: string): string[] {
 
   while ((match = imgRegex.exec(html)) !== null) {
     const fullUrl = match[1]
-
-    // Blob URL은 무시 (임시 URL이므로 DB에 저장하지 않음)
-    if (fullUrl.startsWith('blob:')) {
-      continue
-    }
-
-    // Supabase Storage URL 형식: https://<project-ref>.supabase.co/storage/v1/object/public/post-images/<path>
-    // 또는: https://<custom-domain>/storage/v1/object/public/post-images/<path>
-    // Storage 경로만 추출 (user-id/post-id/filename.ext)
-    const storagePathMatch = fullUrl.match(/\/post-images\/(.+)$/)
-
-    if (storagePathMatch) {
-      urls.push(storagePathMatch[1])
+    if(fullUrl) {
+      // Blob URL은 무시 (임시 URL이므로 DB에 저장하지 않음)
+      if (fullUrl.startsWith('blob:')) {
+        continue
+      }
+      urls.push(fullUrl)
     }
   }
-
   return urls
+}
+
+/**
+ * url에서 storage path 추출
+ *
+ * @param {string} bucket - The storage bucket name to match in the URLs.
+ * @param {string[]} urls - An array of URLs where storage paths need to be extracted.
+ * @return {string[]} An array of extracted storage paths from the provided URLs.
+ */
+export function extractPathFromUrl(bucket: string, urls: string[]): string[] {
+  // Supabase Storage URL 형식: https://<project-ref>.supabase.co/storage/v1/object/public/<bucket>/<path>
+  const storagePaths: string[] = [];
+  urls.map((url) => {
+      const storagePath = url.match(new RegExp(`/${bucket}/(.+)$`));
+      if (storagePath != null) {
+        storagePaths.push(storagePath[1]);
+      }
+    }
+  );
+  return storagePaths;
 }
 
 /**

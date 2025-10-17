@@ -46,13 +46,17 @@ export function generateSlug(title: string): string {
 
 /**
  * storage에서 파일 삭제
- * @param imageFilePaths
+ * @param bucket
+ * @param imagePaths
  */
-export async function deleteImage(imageFilePaths: string[]) {
+export async function deleteImage(bucket: string, imagePaths: string[]) {
   const supabase = await createClient();
-  const {error: deleteError} = await supabase.storage
-    .from('post-images')
-    .remove(imageFilePaths);
+
+  const {data, error: deleteError} = await supabase.storage
+    .from(bucket)
+    .remove(imagePaths);
+
+  console.log("### deleted data:", data); // XXX test code
 
   if (deleteError) {
     console.error('Failed to delete images from storage:', deleteError);
@@ -62,6 +66,10 @@ export async function deleteImage(imageFilePaths: string[]) {
   return {error: null};
 }
 
+/**
+ * storage에서 이미지 경로 조회
+ * @param postId
+ */
 export async function getImagesPathsByPostId(postId: string) {
   const supabase = await createClient();
   const {data: files, error: listError} = await supabase.storage
