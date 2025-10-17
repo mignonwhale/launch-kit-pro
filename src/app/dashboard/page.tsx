@@ -22,10 +22,10 @@ export default async function Dashboard() {
     <div className="space-y-8">
       {/* 환영 섹션 */}
       <div>
-        <h1 className="text-3xl font-bold text-foreground">
+        <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
           안녕하세요, {user?.email?.split('@')[0]}님!
         </h1>
-        <p className="text-muted-foreground mt-2">
+        <p className="text-sm sm:text-base text-muted-foreground mt-2">
           {new Date().toLocaleDateString('ko-KR', {
             year: 'numeric',
             month: 'long',
@@ -36,15 +36,15 @@ export default async function Dashboard() {
       </div>
 
       {/* 빠른 액션 */}
-      <div className="flex gap-4">
-        <Link href="/dashboard/posts/new">
-          <Button size="lg" className="gap-2">
+      <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
+        <Link href="/dashboard/posts/new" className="flex-1 sm:flex-none">
+          <Button size="lg" className="gap-2 w-full sm:w-auto">
             <Plus className="h-5 w-5" />
             새 게시물 작성
           </Button>
         </Link>
-        <Link href="/dashboard/posts">
-          <Button size="lg" variant="outline" className="gap-2">
+        <Link href="/dashboard/posts" className="flex-1 sm:flex-none">
+          <Button size="lg" variant="outline" className="gap-2 w-full sm:w-auto">
             <FileText className="h-5 w-5" />
             게시물 관리
           </Button>

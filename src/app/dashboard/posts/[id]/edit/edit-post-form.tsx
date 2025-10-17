@@ -198,23 +198,21 @@ export default function EditPostForm({post}: EditPostFormProps) {
       ))}
 
       {/* 헤더 */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Link href="/dashboard/posts">
-            <Button variant="ghost" size="icon" onClick={(e) => handleCancel(e)}>
-              <ArrowLeft className="h-5 w-5"/>
-            </Button>
-          </Link>
-          <div>
-            <h1 className="text-3xl font-bold text-foreground">게시물 수정</h1>
-            <p className="text-muted-foreground mt-1">Tiptap 에디터로 리치 콘텐츠를 수정하세요</p>
-          </div>
+      <div className="flex items-center gap-3 sm:gap-4">
+        <Link href="/dashboard/posts">
+          <Button variant="ghost" size="icon" onClick={(e) => handleCancel(e)}>
+            <ArrowLeft className="h-5 w-5"/>
+          </Button>
+        </Link>
+        <div>
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-foreground">게시물 수정</h1>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1">Tiptap 에디터로 리치 콘텐츠를 수정하세요</p>
         </div>
       </div>
 
-      <form action={formAction} onSubmit={handleSubmit} noValidate className="space-y-6">
+      <form action={formAction} onSubmit={handleSubmit} noValidate className="space-y-4 sm:space-y-6">
         {/* 제목 및 상태 */}
-        <div className="bg-card rounded-lg border p-6 space-y-4">
+        <div className="bg-card rounded-lg border p-4 sm:p-6 space-y-4">
           <div className="space-y-2">
             <Label htmlFor="title">제목</Label>
             <Input
@@ -224,14 +222,14 @@ export default function EditPostForm({post}: EditPostFormProps) {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               required
-              className="text-lg"
+              className="text-base sm:text-lg"
             />
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="status">상태</Label>
             <Select value={status} name="status" onValueChange={(value: never) => setStatus(value)}>
-              <SelectTrigger id="status" className="w-[200px]">
+              <SelectTrigger id="status" className="w-full sm:w-[200px]">
                 <SelectValue placeholder="상태 선택"/>
               </SelectTrigger>
               <SelectContent>
@@ -253,7 +251,7 @@ export default function EditPostForm({post}: EditPostFormProps) {
               checked={isPinned}
               onCheckedChange={(checked) => setIsPinned(checked === true)}
             />
-            <Label htmlFor="isPinned">목록 상단 고정</Label>
+            <Label htmlFor="isPinned" className="text-sm sm:text-base">목록 상단 고정</Label>
           </div>
         </div>
 
@@ -261,10 +259,10 @@ export default function EditPostForm({post}: EditPostFormProps) {
         <input type="hidden" name="content" value={content}/>
         <input type="hidden" name="isPinned" value={isPinned ? 'true' : 'false'}/>
         <div className="bg-card rounded-lg border overflow-hidden">
-          <div className="border-b px-6 py-3 bg-muted">
+          <div className="border-b px-4 sm:px-6 py-3 bg-muted">
             <Label>본문</Label>
           </div>
-          <div className="p-6">
+          <div className="p-4 sm:p-6">
             <SimpleEditor
               initialContent={content}
               onChange={setContent}
@@ -275,15 +273,16 @@ export default function EditPostForm({post}: EditPostFormProps) {
         </div>
 
         {/* 하단 액션 */}
-        <div className="flex items-center justify-between">
-          <Link href="/dashboard/posts">
-            <Button type="button" variant="outline" onClick={handleCancel}>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
+          <Link href="/dashboard/posts" className="order-2 sm:order-1">
+            <Button type="button" variant="outline" onClick={handleCancel} className="w-full sm:w-auto">
               취소
             </Button>
           </Link>
           <Button
             type="submit"
             disabled={isPending}
+            className="w-full sm:w-auto order-1 sm:order-2"
           >
             <Save className="h-4 w-4" />{isPending ? '처리 중...' : '수정'}
           </Button>

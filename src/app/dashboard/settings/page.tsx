@@ -41,10 +41,10 @@ export default async function Settings() {
   const isGoogleLinked = providers?.includes('google')
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-4 sm:space-y-6 max-w-4xl">
       <div>
-        <h1 className="text-3xl font-bold text-foreground">설정</h1>
-        <p className="text-muted-foreground mt-2">
+        <h1 className="text-2xl sm:text-3xl font-bold text-foreground">설정</h1>
+        <p className="text-sm sm:text-base text-muted-foreground mt-2">
           프로필 정보 및 계정 설정을 관리합니다.
         </p>
       </div>
@@ -122,15 +122,15 @@ export default async function Settings() {
         </CardHeader>
         <CardContent className="space-y-4">
           {/* 비밀번호 변경 */}
-          <div className="flex items-center justify-between p-4 border rounded-lg">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 border rounded-lg">
             <div>
               <h4 className="font-medium">비밀번호 변경</h4>
               <p className="text-sm text-muted-foreground">
                 계정의 비밀번호를 변경합니다.
               </p>
             </div>
-            <Link href="/reset-password">
-              <Button variant="outline" size="sm">
+            <Link href="/reset-password" className="sm:shrink-0">
+              <Button variant="outline" size="sm" className="w-full sm:w-auto gap-2">
                 <KeyRound className="h-4 w-4" />
                 변경하기
               </Button>
@@ -140,14 +140,16 @@ export default async function Settings() {
           <Separator />
 
           {/* 로그아웃 */}
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h4 className="font-medium">로그아웃</h4>
               <p className="text-sm text-muted-foreground">
                 현재 세션에서 로그아웃합니다.
               </p>
             </div>
-            <LogoutButton />
+            <div className="sm:shrink-0">
+              <LogoutButton />
+            </div>
           </div>
         </CardContent>
       </Card>

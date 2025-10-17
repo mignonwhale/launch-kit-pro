@@ -1,7 +1,10 @@
-import Link from "next/link"
+'use client'
+import {useRouter} from "next/navigation";
 
 export default function Home() {
+  const router = useRouter()
+  router.push('/login')
   return (
-    <Link href="/login">로그인하러 가기</Link>
+    <></>
   )
 }

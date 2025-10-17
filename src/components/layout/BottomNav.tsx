@@ -22,7 +22,9 @@ export function BottomNav() {
       <div className="grid grid-cols-4 h-16">
         {/* 네비게이션 메뉴 */}
         {navigation.map((item) => {
-          const isActive = pathname === item.href || pathname?.startsWith(item.href + '/');
+          // 정확한 경로 매칭: '/dashboard'는 '/dashboard'만, '/dashboard/posts'는 '/dashboard/posts'와 하위 경로만
+          const isActive = pathname === item.href ||
+            (item.href !== '/dashboard' && pathname?.startsWith(item.href + '/'));
           return (
             <Link
               key={item.name}
