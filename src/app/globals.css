@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+
+/* tiptap editor 관련 */
 @import '../styles/_variables.scss';
 @import '../styles/_keyframe-animations.scss';
 @import '../components/tiptap-node/list-node/list-node.scss';

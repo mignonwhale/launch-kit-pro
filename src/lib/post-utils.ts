@@ -19,6 +19,8 @@ export function sanitizeContent(html: string): string {
       'img',
       'h1',
       'h2',
+      'h3',     // 헤딩 레벨 3
+      'h4',     // 헤딩 레벨 4
       'iframe',
       'div',     // 유튜브 래퍼 지원
       'input',   // TaskList 체크박스 지원
@@ -44,13 +46,29 @@ export function sanitizeContent(html: string): string {
       li: ['data-checked', 'data-type'],  // 체크 상태 및 타입
       label: [],  // TaskList 라벨 (contenteditable 제외)
       input: ['type', 'checked', 'disabled'],  // 체크박스 (이벤트 핸들러 차단됨)
-      span: [],   // TaskList 내부 span
-      p: [],      // 문단
+      span: ['style'],   // Highlight 색상용 (background-color만 허용됨)
+      p: ['style'],      // 문단 정렬 (text-align만 허용됨)
+      h1: ['style'],     // 헤딩 정렬
+      h2: ['style'],
+      h3: ['style'],
+      h4: ['style'],
+      blockquote: ['style'],  // 인용구 정렬
     },
     allowedIframeHostnames: ['www.youtube.com', 'youtube.com'],
     // Blob URL 허용 (이미지 임시 저장용, Server Action에서 실제 URL로 교체됨)
     allowedSchemesByTag: {
       img: ['http', 'https', 'data', 'blob'],  // blob: 프로토콜 허용
+    },
+    // XSS 방지: style 속성에서 안전한 CSS 속성만 허용
+    allowedStyles: {
+      '*': {
+        // 텍스트 정렬 (text-align: left|center|right|justify)
+        'text-align': [/^(left|center|right|justify)$/],
+        // 배경색 (Highlight 확장용, 색상 값만 허용)
+        'background-color': [/^(#[0-9a-fA-F]{3,6}|rgb\(.*\)|rgba\(.*\)|transparent)$/],
+        // 글자색 (색상 값만 허용)
+        'color': [/^(#[0-9a-fA-F]{3,6}|rgb\(.*\)|rgba\(.*\))$/],
+      },
     },
   })
 }
