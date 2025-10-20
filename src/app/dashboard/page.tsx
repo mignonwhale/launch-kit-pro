@@ -23,7 +23,7 @@ export default async function Dashboard() {
       {/* 환영 섹션 */}
       <div>
         <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
-          안녕하세요, {user?.email?.split('@')[0]}님!
+          안녕하세요, {user?.user_metadata?.full_name ? user?.user_metadata?.full_name : user?.email?.split('@')[0]}님!
         </h1>
         <p className="text-sm sm:text-base text-muted-foreground mt-2">
           {new Date().toLocaleDateString('ko-KR', {
