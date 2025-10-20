@@ -88,7 +88,7 @@ interface PostPageProps {
 
           {/* 본문 */}
           <div
-            className="prose prose-lg max-w-none"
+            className="tiptap ProseMirror"
             dangerouslySetInnerHTML={{ __html: post.content }}
           />
         </article>

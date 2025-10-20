@@ -20,7 +20,10 @@ export function sanitizeContent(html: string): string {
       'h1',
       'h2',
       'iframe',
-      'div'  // 유튜브 래퍼 지원
+      'div',     // 유튜브 래퍼 지원
+      'input',   // TaskList 체크박스 지원
+      'label',   // TaskList 라벨 지원
+      'span'     // TaskList 내부 span 지원
     ]),
     allowedAttributes: {
       a: ['href', 'name', 'target'],
@@ -36,6 +39,13 @@ export function sanitizeContent(html: string): string {
         // 'allow' 속성은 보안상 제외 (카메라/마이크 등 민감한 권한 차단)
       ],
       div: ['data-youtube-video', 'class'],  // 유튜브 래퍼 속성
+      // Tiptap TaskList 지원 (XSS 안전: 정적 데이터만 포함)
+      ul: ['data-type'],  // taskList 구분용
+      li: ['data-checked', 'data-type'],  // 체크 상태 및 타입
+      label: [],  // TaskList 라벨 (contenteditable 제외)
+      input: ['type', 'checked', 'disabled'],  // 체크박스 (이벤트 핸들러 차단됨)
+      span: [],   // TaskList 내부 span
+      p: [],      // 문단
     },
     allowedIframeHostnames: ['www.youtube.com', 'youtube.com'],
     // Blob URL 허용 (이미지 임시 저장용, Server Action에서 실제 URL로 교체됨)

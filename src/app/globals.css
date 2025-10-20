@@ -2,6 +2,10 @@
 @import "tw-animate-css";
 @import '../styles/_variables.scss';
 @import '../styles/_keyframe-animations.scss';
+@import '../components/tiptap-node/list-node/list-node.scss';
+
+/* 여기에 @tailwindcss/typography 플러그인을 추가합니다. */
+@plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));
 
