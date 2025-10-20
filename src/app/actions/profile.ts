@@ -58,7 +58,8 @@ export async function uploadAvatarAction(profileId: string, file: File) {
 
   // 기존 아바타 조회
   const {data} = await supabase.from('profiles').select('avatar_url').eq('id', profileId).single()
-  const avartarUrls: string[] = [data?.avatar_url] ;
+  const avartarUrls: string[] = data?.avatar_url != null ? [ data?.avatar_url ] : [];
+
   if(avartarUrls && avartarUrls.length > 0) {
     const deleteImagePath = extractPathFromUrl(AVATAR_BUCKET, avartarUrls)
     // storage 기존 아바타 삭제
