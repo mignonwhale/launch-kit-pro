@@ -35,10 +35,14 @@ Vercel 프로젝트 → **Settings** → **Environment Variables**:
 
 ```
 NEXT_PUBLIC_SUPABASE_URL = https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY = your-anon-key
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = your-anon-public-key
+NEXT_PUBLIC_SITE_URL = https://your-project.vercel.app
 ```
 
-**중요**: Production, Preview, Development 모두 체크
+**중요**:
+- Production, Preview, Development 모두 체크
+- `NEXT_PUBLIC_SITE_URL`은 실제 배포된 URL로 설정
+- 커스텀 도메인 사용 시 해당 도메인으로 변경
 
 ### 4. 배포 완료
 
@@ -48,14 +52,69 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY = your-anon-key
 
 ---
 
+## 소셜 로그인 프로덕션 설정
+
+프로덕션 환경에서 Google OAuth가 작동하려면 추가 설정이 필요합니다.
+
+### 1. Google Cloud Console 설정
+
+1. [Google Cloud Console](https://console.cloud.google.com/) 접속
+2. API 및 서비스 → 사용자 인증 정보
+3. OAuth 2.0 클라이언트 ID 선택
+4. **승인된 JavaScript 원본** 추가:
+   ```
+   https://your-project.vercel.app
+   ```
+5. **승인된 리디렉션 URI** 추가:
+   ```
+   https://your-supabase-project.supabase.co/auth/v1/callback
+   ```
+
+### 2. Supabase URL Configuration
+
+1. [Supabase Dashboard](https://supabase.com/dashboard) → 프로젝트 선택
+2. Authentication → URL Configuration
+3. **Site URL** 변경:
+   ```
+   https://your-project.vercel.app
+   ```
+4. **Redirect URLs** 추가:
+   ```
+   https://your-project.vercel.app/auth/callback
+   ```
+
+### 3. Google OAuth 앱 검토 (선택)
+
+일반 사용자가 로그인하려면:
+1. Google Cloud Console → OAuth 동의 화면
+2. **앱 게시** 클릭
+3. Google 검토 신청 (1-2주 소요)
+
+**참고**: 검토 전에는 테스트 사용자로 추가한 계정만 로그인 가능
+
+---
+
 ## 배포 전 체크리스트
 
+### 환경 설정
 - [ ] `.env.local` 파일이 Git에 커밋되지 않았는지 확인
-- [ ] 환경변수가 배포 플랫폼에 설정되었는지 확인
+- [ ] Vercel 환경변수 설정 완료 (3개 모두)
+- [ ] `NEXT_PUBLIC_SITE_URL`이 실제 URL로 설정됨
+
+### Supabase 설정
 - [ ] Supabase RLS 정책이 활성화되었는지 확인
+- [ ] Supabase Site URL이 프로덕션 URL로 변경됨
+- [ ] Supabase Redirect URLs에 프로덕션 URL 추가됨
+
+### 소셜 로그인
+- [ ] Google Cloud Console에 프로덕션 URL 추가
+- [ ] Google OAuth 리디렉션 URI 설정 완료
+
+### 빌드 & 테스트
 - [ ] `yarn build` 명령어가 로컬에서 성공하는지 테스트
-- [ ] 프로덕션 도메인에서 이미지 업로드 테스트
-- [ ] 인증 플로우 테스트 (회원가입/로그인/로그아웃)
+- [ ] 프로덕션 환경에서 Google 로그인 테스트
+- [ ] 프로덕션 환경에서 이미지 업로드 테스트
+- [ ] 프로덕션 환경에서 다크모드 테스트
 
 ---
 

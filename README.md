@@ -192,16 +192,16 @@ launch-kit/
 ## 🎨 스크린샷
 
 ### 대시보드
-![Dashboard](./docs/screenshots/dashboard.png)
+![Dashboard](docs/screenshots/05-dashboard.png)
 
 ### Tiptap 에디터
-![Editor](./docs/screenshots/editor.png)
+![Editor](docs/screenshots/08-editor-new.png)
 
 ### 설정
-![Profile](./docs/screenshots/profile.png)
+![Profile](./docs/screenshots/04-settings.png)
 
 ### 라이트모드
-![Dark Mode](./docs/screenshots/light-mode.png)
+![Dark Mode](docs/screenshots/15-light-mode.png)
 
 ---
 

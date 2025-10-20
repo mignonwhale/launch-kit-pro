@@ -14,7 +14,7 @@
 ```bash
 # .env.local 확인
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-anon-key
 ```
 
 - Supabase Dashboard → Settings → API에서 정확한 값 복사
@@ -89,7 +89,7 @@ yarn build
 
 1. Vercel 환경변수 확인:
    - Settings → Environment Variables
-   - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` 설정 확인
+   - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` 설정 확인
 
 2. Vercel 로그 확인:
    - Deployments → 최신 배포 → **Logs** 탭

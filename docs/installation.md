@@ -147,7 +147,10 @@ cp .env.example .env.local
 ```env
 # Supabase 설정
 NEXT_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key-here
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-anon-public-key-here
+
+# Site URL (소셜 로그인용)
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
 
 > **주의**:
@@ -191,7 +194,7 @@ yarn dev
 **증상**: "Failed to fetch" 또는 "Network error" 발생
 
 **해결 방법**:
-1. `.env.local` 파일의 `NEXT_PUBLIC_SUPABASE_URL`과 `NEXT_PUBLIC_SUPABASE_ANON_KEY`가 정확한지 확인
+1. `.env.local` 파일의 `NEXT_PUBLIC_SUPABASE_URL`과 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`가 정확한지 확인
 2. Supabase 프로젝트가 정상적으로 생성되었는지 확인
 3. 개발 서버 재시작: `Ctrl+C` 후 `yarn dev` 다시 실행
 
