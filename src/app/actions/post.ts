@@ -22,6 +22,15 @@ import {MAX_FILE_SIZE} from "@/lib/tiptap-utils";
 type PostInsert = Database['public']['Tables']['posts']['Insert']
 type PostUpdate = Database['public']['Tables']['posts']['Update']
 
+// 작성자 정보를 포함한 게시물 타입
+export type PostWithAuthor = Database['public']['Tables']['posts']['Row'] & {
+  author: {
+    email: string;
+    avatar_url: string | null;
+    full_name: string | null;
+  } | null;
+};
+
 const AVATAR_MAX_FILE_SIZE = 2 * 1024 * 1024;
 
 /**
@@ -54,7 +63,7 @@ export async function getPosts() {
 }
 
 /**
- * 게시물 조회
+ * 게시물 조회 (작성자 정보 포함)
  * @param postId
  */
 export async function getPost(postId: string) {
@@ -66,7 +75,7 @@ export async function getPost(postId: string) {
 
   const {data: post, error} = await supabase
     .from('posts')
-    .select('*')
+    .select('*, author:profiles!author_id(email, avatar_url, full_name)')
     .eq('id', postId)
     .single();
 

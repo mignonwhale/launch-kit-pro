@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import {ArrowLeft, Pencil} from 'lucide-react';
 import {Button} from "@/components/ui/button";
 import {deletePost, getPost} from "@/app/actions/post";
@@ -68,12 +69,22 @@ interface PostPageProps {
           {/* 메타 정보 */}
           <div className="flex items-center gap-4 text-sm text-muted-foreground mb-8 pb-8 border-b">
             <div className="flex items-center gap-2">
-              <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold">
-              {post.author?.email?.[0].toUpperCase()}   {/* todo 프로필 연결 */}
-              </div>
+              {post.author?.avatar_url ? (
+                <Image
+                  src={post.author.avatar_url}
+                  alt="프로필"
+                  width={40}
+                  height={40}
+                  className="w-10 h-10 rounded-full object-cover"
+                />
+              ) : (
+                <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold">
+                  {post.author?.email?.[0].toUpperCase()}
+                </div>
+              )}
               <div>
                 <div className="font-medium text-foreground">
-                  {post.author?.email}
+                  {post.author?.full_name || post.author?.email}
                 </div>
                 <div className="text-xs">
                   {new Date(post.created_at).toLocaleDateString('ko-KR', {
