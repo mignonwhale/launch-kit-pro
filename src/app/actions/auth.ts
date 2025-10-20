@@ -207,7 +207,6 @@ export async function requestPasswordResetAction(prevState: {
   })
 
   if (error) {
-    console.log("### error.message:", error.message); // XXX test code
     return {error: '이메일 전송에 실패했습니다. 관리자에게 문의해 주세요.', success: false}
   }
 
@@ -261,7 +260,6 @@ export async function updatePasswordAction(prevState: { error: string | null }, 
   })
 
   if (error) {
-    console.log("### error.message:", error.message); // XXX test code
     return {error: '비밀번호 변경에 실패했습니다. 다시 시도해 주세요.'}
   }
 

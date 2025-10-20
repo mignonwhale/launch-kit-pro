@@ -57,8 +57,6 @@ import {useIsMobile} from "@/hooks/use-mobile";
 import {useWindowSize} from "@/hooks/use-window-size";
 import {useCursorVisibility} from "@/hooks/use-cursor-visibility";
 
-// --- Components ---
-
 // --- Lib ---
 import {MAX_FILE_SIZE} from "@/lib/tiptap-utils";
 
