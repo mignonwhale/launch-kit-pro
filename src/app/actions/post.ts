@@ -366,7 +366,7 @@ export async function updatePostAction(prevState: {
   // 삭제 대상 이미지 제거 (Storage + DB)
   if (deleteUrls.length > 0) {
     // storage 삭제
-    const deletePaths = extractPathFromUrl('post-images', deleteUrls)
+    const deletePaths = extractPathFromUrl('post-images', deleteUrls);
     const {error: deleteError} = await deleteImage('post-images', deletePaths);
     if (deleteError) {
       console.error('Storage delete error:', deleteError);
@@ -426,7 +426,8 @@ export async function updatePostAction(prevState: {
 /**
  * 게시물 삭제 Server Action
  */
-export async function deletePost(postId: string) {
+export async function deletePost(preveState: { error: string | null }, formData: FormData){
+  const postId = formData.get('postId')?.toString() ?? '';
 
   // postId 형식 검증: URL 파라미터에서 직접 오기 때문에, DB 접근 전에 무조건 검증
   const idCheck = z.uuid().safeParse(postId);
@@ -471,7 +472,7 @@ export async function deletePost(postId: string) {
   // Storage에서 이미지 삭제
   if (postImages && postImages.length > 0) {
     const imgUrls: string[] = postImages.map((img) => img.image_url);
-    const storagePaths = extractPathFromUrl('post-images', imgUrls)
+    const storagePaths = extractPathFromUrl('post-images', imgUrls);
     const {error: storageError} = await deleteImage('post-images', storagePaths);
     if (storageError) {
       console.error('Failed to delete images from storage:', storageError);

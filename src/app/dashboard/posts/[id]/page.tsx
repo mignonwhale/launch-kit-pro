@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import {ArrowLeft, Pencil} from 'lucide-react';
-import {Button} from "@/components/ui/button";
-import {deletePost, getPost} from "@/app/actions/post";
+import {getPost} from "@/app/actions/post";
+import {DeleteButton} from "@/components/posts/DeleteButton";
 
 interface PostPageProps {
   params: {
@@ -10,22 +10,9 @@ interface PostPageProps {
   };
 }
 
-  export default async function PostPage({ params }: PostPageProps) {
+export default async function PostPage({ params }: PostPageProps) {
   const { id } = await params;
   const {post, isAuthor} = await getPost(id);
-
-    /**
-     * form action(클라이언트)으로 넘겨지기 때문에 서버액션을 명시해줘야 함.
-     * handleDelete = server action
-     * @param formData
-     */
-  async function handleDelete(formData: FormData) {
-    'use server';
-    if(formData) {
-      const postId = formData.get('postId')?.toString() || ''
-      await deletePost(postId);
-    }
-  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -49,11 +36,7 @@ interface PostPageProps {
                   <Pencil size={16} />
                   수정
                 </Link>
-                {/*<Button onClick={() => deletePost(id)}>삭제</Button>*/}
-                <form action={handleDelete}>
-                  <input type="hidden" name="postId" value={id} />
-                  <Button>삭제</Button>
-                </form>
+                <DeleteButton postId={id} />
               </div>
             )}
           </div>
