@@ -20,16 +20,7 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
   }),
   icons: {
-    icon: [
-      {
-        url: '/favicon.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/favicon-dark.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-    ],
+    icon: '/favicon.png',
   },
 };
 
