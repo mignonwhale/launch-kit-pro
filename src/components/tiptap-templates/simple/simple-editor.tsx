@@ -176,9 +176,10 @@ interface SimpleEditorProps {
   initialContent?: string;
   onChange?: (html: string) => void;
   onImageAdd?: (file: File, blobUrl: string) => void;
+  disabled?: boolean;
 }
 
-export function SimpleEditor({ initialContent, onChange, onImageAdd }: SimpleEditorProps) {
+export function SimpleEditor({ initialContent, onChange, onImageAdd, disabled = false }: SimpleEditorProps) {
   const isMobile = useIsMobile()
   const { height } = useWindowSize()
   const [mobileView, setMobileView] = React.useState<
@@ -189,6 +190,7 @@ export function SimpleEditor({ initialContent, onChange, onImageAdd }: SimpleEdi
   const editor = useEditor({
     immediatelyRender: false,
     shouldRerenderOnTransaction: false,
+    editable: !disabled,
     editorProps: {
       attributes: {
         autocomplete: "off",
@@ -258,6 +260,13 @@ export function SimpleEditor({ initialContent, onChange, onImageAdd }: SimpleEdi
     }
   }, [initialContent, editor]);
 
+  // [custom add] disabled 상태 변경 시 editable 업데이트
+  useEffect(() => {
+    if (editor) {
+      editor.setEditable(!disabled);
+    }
+  }, [disabled, editor]);
+
 
 
   const rect = useCursorVisibility({
@@ -272,7 +281,7 @@ export function SimpleEditor({ initialContent, onChange, onImageAdd }: SimpleEdi
   }, [isMobile, mobileView])
 
   return (
-    <div>
+    <div className={disabled ? 'opacity-50 pointer-events-none' : ''}>
       <EditorContext.Provider value={{ editor }}>
         <Toolbar
           ref={toolbarRef}

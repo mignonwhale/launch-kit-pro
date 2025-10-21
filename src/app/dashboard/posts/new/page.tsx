@@ -44,7 +44,7 @@ export default function NewPostPage() {
 
     return await createPostAction(prevState, formData, postId);
   }
-  const [state, formAction] = useActionState(createPostwithId, {error: ''});
+  const [state, formAction, isPending] = useActionState(createPostwithId, {error: ''});
 
   const router = useRouter();
   const {toasts, showToast, removeToast} = useToast();
@@ -200,6 +200,7 @@ export default function NewPostPage() {
               placeholder="게시물 제목을 입력하세요"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
+              disabled={isPending}
               required
               className="text-base sm:text-lg"
             />
@@ -207,7 +208,7 @@ export default function NewPostPage() {
 
           <div className="space-y-2">
             <Label htmlFor="status">상태</Label>
-            <Select value={status} name="status" onValueChange={(value: never) => setStatus(value)}>
+            <Select value={status} name="status" onValueChange={(value: never) => setStatus(value)} disabled={isPending}>
               <SelectTrigger id="status" className="w-full sm:w-[200px]">
                 <SelectValue placeholder="상태 선택"/>
               </SelectTrigger>
@@ -228,6 +229,7 @@ export default function NewPostPage() {
               id="isPinned"
               checked={isPinned}
               onCheckedChange={(checked) => setIsPinned(checked === true)}
+              disabled={isPending}
             />
             <Label htmlFor="isPinned" className="text-sm sm:text-base">목록 상단 고정</Label>
           </div>
@@ -246,6 +248,7 @@ export default function NewPostPage() {
               initialContent={content}
               onChange={setContent}
               onImageAdd={handleImageAdd}
+              disabled={isPending}
             />
           </div>
         </div>
@@ -253,7 +256,7 @@ export default function NewPostPage() {
         {/*하단 액션*/}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
           <Link href="/dashboard/posts" className="order-2 sm:order-1">
-            <Button type="button" variant="outline" onClick={handleCancel} className="w-full sm:w-auto">
+            <Button type="button" variant="outline" onClick={handleCancel} disabled={isPending} className="w-full sm:w-auto">
               취소
             </Button>
           </Link>
