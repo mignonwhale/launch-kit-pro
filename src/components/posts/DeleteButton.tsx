@@ -72,13 +72,13 @@ export function DeleteButton({postId}: { postId: string }) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isPending}>취소</AlertDialogCancel>
-            <form action={formAction}>
+            <AlertDialogCancel disabled={isPending} className="w-full sm:w-auto">취소</AlertDialogCancel>
+            <form action={formAction} className="w-full sm:w-auto">
               <input type="hidden" name="postId" value={postId}/>
               <AlertDialogAction
                 type="submit"
                 disabled={isPending}
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                className="w-full sm:w-auto bg-destructive text-destructive-foreground hover:bg-destructive/90"
               >
                 {isPending ? '삭제 중...' : '삭제'}
               </AlertDialogAction>
