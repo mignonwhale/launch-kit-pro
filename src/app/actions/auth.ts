@@ -6,6 +6,19 @@ import {redirect} from "next/navigation";
 import {z} from "zod"; // 검증 라이브러리
 
 /**
+ * Site URL 헬퍼 함수
+ * - 환경 변수에서 NEXT_PUBLIC_SITE_URL을 가져옴
+ * - 환경 변수가 없으면 기본값(localhost) 사용
+ * - 마지막 슬래시(/) 제거하여 일관된 URL 생성
+ *
+ * @returns 정규화된 Site URL (슬래시 없음)
+ */
+function getSiteUrl(): string {
+  const url = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+  return url.replace(/\/$/, '') // 마지막 슬래시 제거
+}
+
+/**
  * 회원가입 폼 검증 스키마
  * - 이메일: 유효한 이메일 형식
  * - 비밀번호: 최소 6자
@@ -59,7 +72,7 @@ export async function signupAction(prevState: { error: string | null, success: b
       data: {
         full_name: validated.data.name, // user_metadata에 저장 (트리거에서 profiles.full_name으로 복사)
       },
-      emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=/dashboard`
+      emailRedirectTo: `${getSiteUrl()}/auth/callback?next=/dashboard`
     },
   })
   if (error) {
@@ -143,7 +156,7 @@ export async function loginForSocialAction(provider: 'google') {
   const {data, error} = await supabase.auth.signInWithOAuth({
     provider,
     options: {
-      redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`, // 콜백 URL
+      redirectTo: `${getSiteUrl()}/auth/callback`, // 콜백 URL
       queryParams: {
         access_type: 'offline', // Google refresh token 받기
         prompt: 'consent',      // 항상 동의 화면 표시
@@ -203,7 +216,7 @@ export async function requestPasswordResetAction(prevState: {
 
   // Supabase 비밀번호 변경 이메일 전송
   const {error} = await supabase.auth.resetPasswordForEmail(validated.data.email, {
-    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=/reset-password`,
+    redirectTo: `${getSiteUrl()}/auth/callback?next=/reset-password`,
   })
 
   if (error) {
