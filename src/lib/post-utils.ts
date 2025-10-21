@@ -25,7 +25,8 @@ export function sanitizeContent(html: string): string {
       'div',     // 유튜브 래퍼 지원
       'input',   // TaskList 체크박스 지원
       'label',   // TaskList 라벨 지원
-      'span'     // TaskList 내부 span 지원
+      'span',    // TaskList 내부 span 지원
+      'mark'     // Tiptap Highlight 지원 (하이라이트 텍스트)
     ]),
     allowedAttributes: {
       a: ['href', 'name', 'target'],
@@ -47,6 +48,7 @@ export function sanitizeContent(html: string): string {
       label: [],  // TaskList 라벨 (contenteditable 제외)
       input: ['type', 'checked', 'disabled'],  // 체크박스 (이벤트 핸들러 차단됨)
       span: ['style'],   // Highlight 색상용 (background-color만 허용됨)
+      mark: ['data-color', 'style'],  // Tiptap Highlight (CSS 변수 + 색상)
       p: ['style'],      // 문단 정렬 (text-align만 허용됨)
       h1: ['style'],     // 헤딩 정렬
       h2: ['style'],
@@ -64,10 +66,12 @@ export function sanitizeContent(html: string): string {
       '*': {
         // 텍스트 정렬 (text-align: left|center|right|justify)
         'text-align': [/^(left|center|right|justify)$/],
-        // 배경색 (Highlight 확장용, 색상 값만 허용)
-        'background-color': [/^(#[0-9a-fA-F]{3,6}|rgb\(.*\)|rgba\(.*\)|transparent)$/],
-        // 글자색 (색상 값만 허용)
-        'color': [/^(#[0-9a-fA-F]{3,6}|rgb\(.*\)|rgba\(.*\))$/],
+        // 배경색 (Highlight 확장용, 색상 값 + CSS 변수 허용)
+        // ✅ 안전: background-color는 URL 실행 불가 (background-image와 다름)
+        'background-color': [/^(#[0-9a-fA-F]{3,6}|rgb\(.*\)|rgba\(.*\)|var\(--[\w-]+\)|transparent)$/],
+        // 글자색 (색상 값 + CSS 변수 허용)
+        // ✅ 안전: color 속성도 URL 실행 불가
+        'color': [/^(#[0-9a-fA-F]{3,6}|rgb\(.*\)|rgba\(.*\)|var\(--[\w-]+\)|inherit)$/],
       },
     },
   })
