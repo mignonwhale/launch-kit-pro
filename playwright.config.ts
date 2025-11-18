@@ -1,4 +1,9 @@
 import { defineConfig, devices } from '@playwright/test'
+import * as dotenv from 'dotenv'
+import * as path from 'path'
+
+// .env.test 파일 로드 (테스트용 환경 변수)
+dotenv.config({ path: path.resolve(__dirname, '.env.test') })
 
 /**
  * Playwright E2E 테스트 설정

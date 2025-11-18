@@ -12,9 +12,9 @@
 
 import { test, expect } from '@playwright/test'
 
-// 테스트용 환경 변수 (실제 사용 시 .env.test 파일로 관리)
-const TEST_EMAIL = 'test@example.com'
-const TEST_PASSWORD = 'testpassword123'
+// 테스트용 환경 변수 (.env.test 파일에서 로드)
+const TEST_EMAIL = process.env.TEST_EMAIL || 'test@example.com'
+const TEST_PASSWORD = process.env.TEST_PASSWORD || 'testpassword123'
 
 test.describe('인증 플로우', () => {
   test.beforeEach(async ({ page }) => {
